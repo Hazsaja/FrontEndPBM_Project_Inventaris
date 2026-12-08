@@ -1,37 +1,12 @@
 import 'package:flutter/material.dart';
 // === [TAMBAHAN] Import relatif komponen navbar & sidebar ===
+import '../data/lokasi_repository.dart';
+import '../model/lokasi_model.dart';
 import '../sidennavbar/customAppBar.dart';
 import '../sidennavbar/sidebar.dart';
+import 'barang.dart' show dataBarang;
 
 // === [HAPUS] Fungsi main() & MaterialApp duplikat dibuang dari file ini ===
-
-class LocationModel {
-  final int id;
-  String namaLokasi;
-  String keterangan;
-  int jumlahBarang;
-
-  LocationModel({
-    required this.id,
-    required this.namaLokasi,
-    required this.keterangan,
-    this.jumlahBarang = 0,
-  });
-
-  LocationModel copyWith({
-    int? id,
-    String? namaLokasi,
-    String? keterangan,
-    int? jumlahBarang,
-  }) {
-    return LocationModel(
-      id: id ?? this.id,
-      namaLokasi: namaLokasi ?? this.namaLokasi,
-      keterangan: keterangan ?? this.keterangan,
-      jumlahBarang: jumlahBarang ?? this.jumlahBarang,
-    );
-  }
-}
 
 class LocationLab extends StatefulWidget {
   const LocationLab({super.key});
@@ -41,34 +16,47 @@ class LocationLab extends StatefulWidget {
 }
 
 class _LocationLabState extends State<LocationLab> {
-  final List<LocationModel> _locations = [
-    LocationModel(
-      id: 1,
-      namaLokasi: 'Rak A1 - Alat Kimia',
-      keterangan: 'Penyimpanan tabung reaksi, beker, dan alat kaca ringan',
-      jumlahBarang: 14,
-    ),
-    LocationModel(
-      id: 2,
-      namaLokasi: 'Lemari B2 - Reagen',
-      keterangan: 'Bahan kimia cair dan padat bertemperatur kamar',
-      jumlahBarang: 8,
-    ),
-    LocationModel(
-      id: 3,
-      namaLokasi: 'Gudang C - Mikroskop',
-      keterangan: 'Penyimpanan mikroskop optik dan perangkat digital',
-      jumlahBarang: 25,
-    ),
-    LocationModel(
-      id: 4,
-      namaLokasi: 'Meja Praktikum Utama',
-      keterangan: 'Area penyimpanan alat yang sering digunakan harian',
-      jumlahBarang: 5,
-    ),
-  ];
+  final LokasiRepository _repository = LokasiRepository.instance;
 
+  List<LocationModel> _locations = [];
+  bool _loading = true;
+  String? _error;
   String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLocations();
+  }
+
+  /// Ambil data dari SQLite lalu hitung jumlah barang per lokasi dari daftar
+  /// barang yang sedang dipakai aplikasi.
+  Future<void> _loadLocations() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    try {
+      final list = await _repository.getAll();
+      for (final lokasi in list) {
+        lokasi.jumlahBarang = dataBarang
+            .where((barang) => barang.lokasi == lokasi.namaLokasi)
+            .length;
+      }
+      if (!mounted) return;
+      setState(() {
+        _locations = list;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
+  }
 
   List<LocationModel> get _filteredLocations {
     if (_searchQuery.isEmpty) return _locations;
@@ -83,38 +71,72 @@ class _LocationLabState extends State<LocationLab> {
     }).toList();
   }
 
-  void _addLocation(String nama, String keterangan) {
-    final newId = DateTime.now().millisecondsSinceEpoch;
-    setState(() {
-      _locations.add(
-        LocationModel(
-          id: newId,
-          namaLokasi: nama,
-          keterangan: keterangan,
-          jumlahBarang: 0,
-        ),
+  /// Mengembalikan pesan error, atau `null` jika berhasil.
+  Future<String?> _addLocation(String nama, String keterangan) async {
+    try {
+      await _repository.tambah(nama: nama, keterangan: keterangan);
+      await _loadLocations();
+      if (!mounted) return null;
+      _showSnackBar('Lokasi "${nama.trim()}" berhasil ditambahkan!', Colors.green);
+      return null;
+    } on LokasiException catch (e) {
+      return e.message;
+    } catch (e) {
+      return 'Gagal menambahkan lokasi: $e';
+    }
+  }
+
+  /// Mengembalikan pesan error, atau `null` jika berhasil.
+  Future<String?> _updateLocation(
+    LocationModel location,
+    String nama,
+    String keterangan,
+  ) async {
+    final namaLama = location.namaLokasi;
+    final namaBaru = nama.trim();
+    try {
+      await _repository.ubah(
+        id: location.id,
+        nama: namaBaru,
+        keterangan: keterangan,
       );
-    });
-    _showSnackBar('Lokasi "$nama" berhasil ditambahkan!', Colors.green);
-  }
 
-  void _updateLocation(int id, String nama, String keterangan) {
-    setState(() {
-      final index = _locations.indexWhere((element) => element.id == id);
-      if (index != -1) {
-        _locations[index].namaLokasi = nama;
-        _locations[index].keterangan = keterangan;
+      // Setara ON UPDATE CASCADE: ikut perbarui referensi di modul Barang.
+      if (namaBaru != namaLama) {
+        for (final barang in dataBarang) {
+          if (barang.lokasi == namaLama) {
+            barang.lokasi = namaBaru;
+          }
+        }
       }
-    });
-    _showSnackBar('Data lokasi berhasil diperbarui!', Colors.blue);
+
+      await _loadLocations();
+      if (!mounted) return null;
+      _showSnackBar('Data lokasi berhasil diperbarui!', Colors.blue);
+      return null;
+    } on LokasiException catch (e) {
+      return e.message;
+    } catch (e) {
+      return 'Gagal memperbarui lokasi: $e';
+    }
   }
 
-  void _deleteLocation(int id) {
-    final target = _locations.firstWhere((e) => e.id == id);
-    setState(() {
-      _locations.removeWhere((element) => element.id == id);
-    });
-    _showSnackBar('Lokasi "${target.namaLokasi}" telah dihapus', Colors.red);
+  /// Mengembalikan pesan error, atau `null` jika berhasil.
+  Future<String?> _deleteLocation(LocationModel location) async {
+    try {
+      await _repository.hapus(location.id);
+      await _loadLocations();
+      if (!mounted) return null;
+      _showSnackBar(
+        'Lokasi "${location.namaLokasi}" telah dihapus',
+        Colors.red,
+      );
+      return null;
+    } on LokasiException catch (e) {
+      return e.message;
+    } catch (e) {
+      return 'Gagal menghapus lokasi: $e';
+    }
   }
 
   void _showSnackBar(String message, Color backgroundColor) {
@@ -132,93 +154,155 @@ class _LocationLabState extends State<LocationLab> {
     );
   }
 
+  Widget _dialogError(String? message) {
+    if (message == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Text(
+        message,
+        style: const TextStyle(
+          color: Color(0xFFDC2626),
+          fontSize: 12.5,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+
   void _openTambahDialog() {
     final namaController = TextEditingController();
     final ketController = TextEditingController();
     final formKey = GlobalKey<FormState>();
+    bool menyimpan = false;
+    String? error;
 
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'Tambah Lokasi',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
-        ),
-        content: SizedBox(
-          width: 450,
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Nama Lokasi',
-                  style: TextStyle(fontWeight: FontWeight.w500),
-                ),
-                const SizedBox(height: 6),
-                TextFormField(
-                  controller: namaController,
-                  validator: (val) => (val == null || val.trim().isEmpty)
-                      ? 'Nama lokasi wajib diisi'
-                      : null,
-                  decoration: InputDecoration(
-                    hintText: 'Contoh: Rak A1 - Alat Kimia',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Keterangan',
-                  style: TextStyle(fontWeight: FontWeight.w500),
-                ),
-                const SizedBox(height: 6),
-                TextFormField(
-                  controller: ketController,
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    hintText: 'Deskripsi singkat lokasi penyimpanan...',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                  ),
-                ),
-              ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> simpan() async {
+            if (!formKey.currentState!.validate()) return;
+            setDialogState(() {
+              menyimpan = true;
+              error = null;
+            });
+
+            final hasil = await _addLocation(
+              namaController.text.trim(),
+              ketController.text.trim(),
+            );
+            if (!ctx.mounted) return;
+            if (hasil == null) {
+              Navigator.pop(ctx);
+              return;
+            }
+            setDialogState(() {
+              menyimpan = false;
+              error = hasil;
+            });
+          }
+
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
             ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF3B82F6),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+            title: const Text(
+              'Tambah Lokasi',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+            ),
+            content: SizedBox(
+              width: 450,
+              child: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Nama Lokasi',
+                      style: TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: namaController,
+                      maxLength: 100,
+                      enabled: !menyimpan,
+                      validator: (val) => (val == null || val.trim().isEmpty)
+                          ? 'Nama lokasi wajib diisi'
+                          : null,
+                      decoration: InputDecoration(
+                        hintText: 'Contoh: Rak A1 - Alat Kimia',
+                        counterText: '',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Keterangan',
+                      style: TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: ketController,
+                      maxLines: 3,
+                      maxLength: 500,
+                      enabled: !menyimpan,
+                      decoration: InputDecoration(
+                        hintText: 'Deskripsi singkat lokasi penyimpanan...',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                    _dialogError(error),
+                  ],
+                ),
               ),
             ),
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                _addLocation(namaController.text, ketController.text);
-                Navigator.pop(ctx);
-              }
-            },
-            child: const Text('Simpan', style: TextStyle(color: Colors.white)),
-          ),
-        ],
+            actions: [
+              TextButton(
+                onPressed:
+                    menyimpan ? null : () => Navigator.pop(ctx),
+                child: const Text(
+                  'Batal',
+                  style: TextStyle(color: Colors.grey),
+                ),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF3B82F6),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onPressed: menyimpan ? null : simpan,
+                child: menyimpan
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text(
+                        'Simpan',
+                        style: TextStyle(color: Colors.white),
+                      ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -227,100 +311,187 @@ class _LocationLabState extends State<LocationLab> {
     final namaController = TextEditingController(text: location.namaLokasi);
     final ketController = TextEditingController(text: location.keterangan);
     final formKey = GlobalKey<FormState>();
+    bool menyimpan = false;
+    String? error;
 
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'Edit Lokasi',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
-        ),
-        content: SizedBox(
-          width: 450,
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Nama Lokasi',
-                  style: TextStyle(fontWeight: FontWeight.w500),
-                ),
-                const SizedBox(height: 6),
-                TextFormField(
-                  controller: namaController,
-                  validator: (val) => (val == null || val.trim().isEmpty)
-                      ? 'Nama lokasi tidak boleh kosong'
-                      : null,
-                  decoration: InputDecoration(
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Keterangan',
-                  style: TextStyle(fontWeight: FontWeight.w500),
-                ),
-                const SizedBox(height: 6),
-                TextFormField(
-                  controller: ketController,
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                  ),
-                ),
-              ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> simpan() async {
+            if (!formKey.currentState!.validate()) return;
+            setDialogState(() {
+              menyimpan = true;
+              error = null;
+            });
+
+            final hasil = await _updateLocation(
+              location,
+              namaController.text.trim(),
+              ketController.text.trim(),
+            );
+            if (!ctx.mounted) return;
+            if (hasil == null) {
+              Navigator.pop(ctx);
+              return;
+            }
+            setDialogState(() {
+              menyimpan = false;
+              error = hasil;
+            });
+          }
+
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
             ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF16A34A),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+            title: const Text(
+              'Edit Lokasi',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+            ),
+            content: SizedBox(
+              width: 450,
+              child: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Nama Lokasi',
+                      style: TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: namaController,
+                      maxLength: 100,
+                      enabled: !menyimpan,
+                      validator: (val) => (val == null || val.trim().isEmpty)
+                          ? 'Nama lokasi tidak boleh kosong'
+                          : null,
+                      decoration: InputDecoration(
+                        counterText: '',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Keterangan',
+                      style: TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: ketController,
+                      maxLines: 3,
+                      maxLength: 500,
+                      enabled: !menyimpan,
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                    _dialogError(error),
+                  ],
+                ),
               ),
             ),
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                _updateLocation(
-                  location.id,
-                  namaController.text,
-                  ketController.text,
-                );
-                Navigator.pop(ctx);
-              }
-            },
-            child: const Text('Update', style: TextStyle(color: Colors.white)),
-          ),
-        ],
+            actions: [
+              TextButton(
+                onPressed:
+                    menyimpan ? null : () => Navigator.pop(ctx),
+                child: const Text(
+                  'Batal',
+                  style: TextStyle(color: Colors.grey),
+                ),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF16A34A),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onPressed: menyimpan ? null : simpan,
+                child: menyimpan
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text(
+                        'Update',
+                        style: TextStyle(color: Colors.white),
+                      ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
   void _openHapusDialog(LocationModel location) {
-    showDialog(
+    // Cegah penghapusan lokasi yang masih punya barang, sama seperti foreign
+    // key di database.
+    if (location.jumlahBarang > 0) {
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text(
+            'Lokasi Masih Digunakan',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Color(0xFFDC2626),
+            ),
+          ),
+          content: Text(
+            'Lokasi "${location.namaLokasi}" masih menyimpan '
+            '${location.jumlahBarang} barang. Pindahkan atau hapus barang '
+            'tersebut terlebih dahulu sebelum menghapus lokasi ini.',
+          ),
+          actions: [
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF1E3A8A),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text(
+                'Mengerti',
+                style: TextStyle(color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
         title: const Text(
           'Hapus Lokasi',
           style: TextStyle(
@@ -377,9 +548,12 @@ class _LocationLabState extends State<LocationLab> {
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
-            onPressed: () {
-              _deleteLocation(location.id);
+            onPressed: () async {
               Navigator.pop(ctx);
+              final error = await _deleteLocation(location);
+              if (error != null && mounted) {
+                _showSnackBar(error, Colors.red);
+              }
             },
             child: const Text('Hapus', style: TextStyle(color: Colors.white)),
           ),
@@ -393,7 +567,7 @@ class _LocationLabState extends State<LocationLab> {
     return Scaffold(
       // === [PERUBAHAN] Menggunakan CustomAppBar dan MyDrawer bawaan proyek ===
       appBar: const CustomAppBar(),
-      drawer: const MyDrawer(currentroute: 'location_lab.dart'),
+      drawer: const MyDrawer(currentroute: 'lokasi.dart'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
         child: Column(
@@ -401,11 +575,83 @@ class _LocationLabState extends State<LocationLab> {
           children: [
             _buildPageTitleSection(),
             const SizedBox(height: 20),
-            _buildSearchBar(),
-            const SizedBox(height: 24),
-            _buildLocationGrid(),
+            if (_loading)
+              _buildLoadingState()
+            else if (_error != null)
+              _buildErrorState()
+            else ...[
+              _buildSearchBar(),
+              const SizedBox(height: 24),
+              _buildLocationGrid(),
+            ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingState() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 60),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: const Column(
+        children: [
+          CircularProgressIndicator(),
+          SizedBox(height: 16),
+          Text(
+            'Memuat data lokasi...',
+            style: TextStyle(color: Color(0xFF64748B)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(40),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.error_outline,
+            size: 52,
+            color: Color(0xFFDC2626),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Gagal memuat data lokasi',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 16,
+              color: Color(0xFF475569),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _error ?? '-',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: _loadLocations,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Coba lagi'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF1E3A8A),
+              foregroundColor: Colors.white,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -678,5 +924,3 @@ class _LocationLabState extends State<LocationLab> {
     );
   }
 }
-
-// === [HAPUS] Class SidebarNavigation internal telah dihapus ===

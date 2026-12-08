@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:inventaris_v_pbm/data/lokasi_repository.dart';
 import 'package:inventaris_v_pbm/sidennavbar/customAppBar.dart';
 import 'package:inventaris_v_pbm/sidennavbar/sidebar.dart';
 import 'package:file_picker/file_picker.dart';
@@ -44,12 +45,11 @@ const List<String> daftarKategori = [
   'Mikrokontroler',
   'Sensor',
 ];
-const List<String> daftarLokasi = [
-  'Gudang',
-  'Rak A',
-  'Rak B',
-  'Rak C',
-];
+
+/// Daftar lokasi diambil dari tabel `lokasi` (SQLite) supaya form Barang dan
+/// filter Laporan selalu memakai lokasi yang sama dengan halaman Lokasi.
+List<String> get daftarLokasi => LokasiRepository.instance.names;
+
 const List<String> daftarLab = ['Laboratorium Informatika'];
 const List<String> daftarKondisi = ['Baik', 'Rusak Ringan', 'Rusak Berat'];
 
@@ -59,7 +59,7 @@ final List<ItemBarang> dataBarang = [
     kode: 'BRG-007',
     nama: 'Kabel LAN UTP',
     kategori: 'Jaringan',
-    lokasi: 'Gudang',
+    lokasi: 'Lab Komputer 1',
     lab: 'Laboratorium Informatika',
     stok: 40,
     kondisi: 'Baik',
@@ -72,7 +72,7 @@ final List<ItemBarang> dataBarang = [
     kode: 'BRG-006',
     nama: 'Breadboard',
     kategori: 'Elektronik',
-    lokasi: 'Rak A',
+    lokasi: 'Rak Komponen',
     lab: 'Laboratorium Informatika',
     stok: 0,
     kondisi: 'Rusak Ringan',
@@ -85,7 +85,7 @@ final List<ItemBarang> dataBarang = [
     kode: 'BRG-005',
     nama: 'Raspberry Pi Pico',
     kategori: 'Mikrokontroler',
-    lokasi: 'Gudang',
+    lokasi: 'Lemari Kit IoT',
     lab: 'Laboratorium Informatika',
     stok: 5,
     kondisi: 'Rusak Berat',
@@ -98,7 +98,7 @@ final List<ItemBarang> dataBarang = [
     kode: 'BRG-004',
     nama: 'DHT 11',
     kategori: 'Sensor',
-    lokasi: 'Rak B',
+    lokasi: 'Rak Komponen',
     lab: 'Laboratorium Informatika',
     stok: 27,
     kondisi: 'Baik',
@@ -111,7 +111,7 @@ final List<ItemBarang> dataBarang = [
     kode: 'BRG-003',
     nama: 'Sensor Ultrasonik',
     kategori: 'Sensor',
-    lokasi: 'Rak A',
+    lokasi: 'Lemari Kit IoT',
     lab: 'Laboratorium Informatika',
     stok: 9,
     kondisi: 'Rusak Ringan',
@@ -124,7 +124,7 @@ final List<ItemBarang> dataBarang = [
     kode: 'BRG-002',
     nama: 'ESP32',
     kategori: 'Mikrokontroler',
-    lokasi: 'Rak C',
+    lokasi: 'Lemari Kit IoT',
     lab: 'Laboratorium Informatika',
     stok: 15,
     kondisi: 'Baik',
@@ -137,7 +137,7 @@ final List<ItemBarang> dataBarang = [
     kode: 'BRG-001',
     nama: 'Arduino Uno',
     kategori: 'Mikrokontroler',
-    lokasi: 'Rak A',
+    lokasi: 'Rak Komponen',
     lab: 'Laboratorium Informatika',
     stok: 20,
     kondisi: 'Rusak Berat',

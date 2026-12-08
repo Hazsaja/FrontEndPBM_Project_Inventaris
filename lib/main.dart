@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:inventaris_v_pbm/auth/role_guard.dart';
+import 'package:inventaris_v_pbm/data/app_database.dart';
+import 'package:inventaris_v_pbm/data/lokasi_repository.dart';
 import 'package:inventaris_v_pbm/page/belum_tersedia.dart';
 import 'package:inventaris_v_pbm/page/dashboard_user.dart';
 import 'package:inventaris_v_pbm/page/dashboard_admin.dart';
@@ -20,8 +22,22 @@ import 'page/login.dart';
 import 'page/kategori.dart';
 
 //Jadi setiap kalian bikin page baru tolong diimport disini.
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await _siapkanDatabase();
   runApp(MyApp());
+}
+
+/// Membuat/membuka database lokal dan memuat cache nama lokasi sebelum UI
+/// dibangun, sehingga dropdown lokasi di form Barang langsung terisi.
+Future<void> _siapkanDatabase() async {
+  try {
+    await AppDatabase.instance.database;
+    await LokasiRepository.instance.refreshNames();
+  } catch (e, stackTrace) {
+    debugPrint('Gagal menyiapkan database lokal: $e');
+    debugPrint('$stackTrace');
+  }
 }
 
 class MyApp extends StatelessWidget {
@@ -41,7 +57,10 @@ class MyApp extends StatelessWidget {
               child: const AdminDashboardPage(),
             ),
         'barang.dart': (context) => Barang(),
-        'lokasi.dart': (context) => LocationLab(),
+        'lokasi.dart': (context) => RoleGuard(
+              access: PageAccess.adminOnly,
+              child: const LocationLab(),
+            ),
         'katalog.dart': (context) => Katalog(),
         'kategori.dart': (context) => KategoriPage(),
         'users.dart': (context) => RoleGuard(
