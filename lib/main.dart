@@ -1,7 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:inventaris_v_pbm/sidennavbar/customAppBar.dart';
+import 'package:inventaris_v_pbm/auth/role_guard.dart';
+import 'package:inventaris_v_pbm/page/belum_tersedia.dart';
+import 'package:inventaris_v_pbm/page/dashboard_user.dart';
+import 'package:inventaris_v_pbm/page/users.dart';
+import 'package:inventaris_v_pbm/sidennavbar/current_user_app_bar.dart';
+import 'package:inventaris_v_pbm/page/profil.dart';
 import 'sidennavbar/sidebar.dart';
 import 'page/barang.dart';
+import 'page/lokasi.dart';
+import 'page/katalog.dart';
+import 'page/login.dart';
 import 'page/kategori.dart';
 
 //Jadi setiap kalian bikin page baru tolong diimport disini.
@@ -16,14 +25,13 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: HomePage(),
-
+      home: LoginPage(),
       routes: {
         //jangan lupa masukin diroute sesuai contoh.
         //untuk nama kayak main.dart itu bisa lihat di sidebar.dart
+        'login.dart': (context) => LoginPage(),
         'main.dart': (context) => HomePage(),
-        'barang.dart': (context) => Barang(),
-        'kategori.dart': (context) => KategoriPage(),
+        'barang.dart': (context) => Barang()
       },
     );
   }
