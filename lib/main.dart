@@ -1,13 +1,42 @@
 import 'package:flutter/material.dart';
-import 'package:inventaris_v_pbm/sidennavbar/customAppBar.dart';
-import 'sidennavbar/sidebar.dart';
+import 'package:inventaris_v_pbm/auth/role_guard.dart';
+import 'package:inventaris_v_pbm/data/app_database.dart';
+import 'package:inventaris_v_pbm/data/lokasi_repository.dart';
+import 'package:inventaris_v_pbm/page/belum_tersedia.dart';
+import 'package:inventaris_v_pbm/page/dashboard_user.dart';
+import 'package:inventaris_v_pbm/page/dashboard_admin.dart';
+import 'package:inventaris_v_pbm/page/peminjaman.dart';
+import 'package:inventaris_v_pbm/page/pengembalian.dart';
+import 'package:inventaris_v_pbm/page/admin_peminjaman.dart';
+import 'package:inventaris_v_pbm/page/admin_pengembalian.dart';
+import 'package:inventaris_v_pbm/page/riwayat.dart';
+import 'package:inventaris_v_pbm/page/aktivitas.dart';
+import 'package:inventaris_v_pbm/page/laporan.dart';
+import 'package:inventaris_v_pbm/page/users.dart';
+import 'package:inventaris_v_pbm/page/profil.dart';
 import 'page/barang.dart';
+import 'page/lokasi.dart';
 import 'page/katalog.dart';
 import 'page/login.dart';
+import 'page/kategori.dart';
 
 //Jadi setiap kalian bikin page baru tolong diimport disini.
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await _siapkanDatabase();
   runApp(MyApp());
+}
+
+/// Membuat/membuka database lokal dan memuat cache nama lokasi sebelum UI
+/// dibangun, sehingga dropdown lokasi di form Barang langsung terisi.
+Future<void> _siapkanDatabase() async {
+  try {
+    await AppDatabase.instance.database;
+    await LokasiRepository.instance.refreshNames();
+  } catch (e, stackTrace) {
+    debugPrint('Gagal menyiapkan database lokal: $e');
+    debugPrint('$stackTrace');
+  }
 }
 
 class MyApp extends StatelessWidget {
@@ -17,49 +46,69 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      // Mulai dari halaman login (pilih peran admin / mahasiswa).
-      // Kalau mau langsung ke dashboard admin, ganti jadi: home: HomePage(),
       home: LoginPage(),
-
       routes: {
         //jangan lupa masukin diroute sesuai contoh.
         //untuk nama kayak main.dart itu bisa lihat di sidebar.dart
         'login.dart': (context) => LoginPage(),
-        'main.dart': (context) => HomePage(),
-        'barang.dart': (context) => Barang(),
-        'katalog.dart': (context) => Katalog(),
-      },
-
-      // Halaman yang belum dibuat tidak bikin error, cukup tampil placeholder.
-      onUnknownRoute: (settings) {
-        return MaterialPageRoute(
-          builder: (context) => Scaffold(
-            appBar: AppBar(title: Text(settings.name ?? '')),
-            body: Center(
-              child: Text('Halaman ${settings.name} belum dibuat'),
+        'main.dart': (context) => RoleGuard(
+              access: PageAccess.adminOnly,
+              child: const AdminDashboardPage(),
             ),
-          ),
-        );
+        'barang.dart': (context) => Barang(),
+        'lokasi.dart': (context) => RoleGuard(
+              access: PageAccess.adminOnly,
+              child: const LocationLab(),
+            ),
+        'katalog.dart': (context) => Katalog(),
+        'kategori.dart': (context) => KategoriPage(),
+        'users.dart': (context) => RoleGuard(
+              access: PageAccess.adminOnly,
+              child: const UsersPage(),
+            ),
+        'profil_admin.dart': (context) => RoleGuard(
+              access: PageAccess.adminOnly,
+              child: const ProfilePage(currentRoute: 'profil_admin.dart'),
+            ),
+        'admin_peminjaman.dart': (context) => RoleGuard(
+              access: PageAccess.adminOnly,
+              child: const AdminPeminjamanPage(),
+            ),
+        'admin_pengembalian.dart': (context) => RoleGuard(
+              access: PageAccess.adminOnly,
+              child: const AdminPengembalianPage(),
+            ),
+        'aktivitas.dart': (context) => RoleGuard(
+              access: PageAccess.adminOnly,
+              child: const AktivitasPage(),
+            ),
+        'laporan.dart': (context) => RoleGuard(
+              access: PageAccess.adminOnly,
+              child: const LaporanPage(),
+            ),
+        'riwayat.dart': (context) => RoleGuard(
+              access: PageAccess.userOnly,
+              child: const RiwayatPage(),
+            ),
+        'peminjaman.dart': (context) => RoleGuard(
+              access: PageAccess.userOnly,
+              child: const PeminjamanPage(),
+            ),
+        'pengembalian.dart': (context) => RoleGuard(
+              access: PageAccess.userOnly,
+              child: const PengembalianPage(),
+            ),
+        'dashboard_user.dart': (context) => RoleGuard(
+              access: PageAccess.userOnly,
+              child: const DashboardUserPage(),
+            ),
+        'profil_user.dart': (context) => RoleGuard(
+              access: PageAccess.userOnly,
+              child: const ProfilePage(currentRoute: 'profil_user.dart'),
+            ),
       },
-    );
-  }
-}
-
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      //nanti saat kalian bikin appbar tinggal pakai CustomAppBar(jangan lupa import)
-      appBar: CustomAppBar(),
-      //untuk sidebar pake drawer trs pake MyDrawer dan currentroute nya sama kayak nama filenya.
-      drawer: MyDrawer(
-        currentroute: 'main.dart',
-      ),
-      //disini nanti isinya lihat contoh barang.dart di folder page
-      body: Center(
-        child: Text("Content dari Dashboard"),
+      onUnknownRoute: (settings) => MaterialPageRoute(
+        builder: (_) => BelumTersediaPage(routeName: settings.name ?? '-'),
       ),
     );
   }

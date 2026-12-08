@@ -151,8 +151,7 @@ class MyDrawerMahasiswa extends StatelessWidget {
     required String label,
     required String route,
     required Color activeColor,
-  }) 
-  {
+  }) {
     final bool isActive = currentroute == route;
 
     return Padding(
