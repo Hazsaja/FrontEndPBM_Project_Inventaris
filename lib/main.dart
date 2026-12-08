@@ -13,7 +13,6 @@ import 'package:inventaris_v_pbm/page/riwayat.dart';
 import 'package:inventaris_v_pbm/page/aktivitas.dart';
 import 'package:inventaris_v_pbm/page/laporan.dart';
 import 'package:inventaris_v_pbm/page/users.dart';
-import 'package:inventaris_v_pbm/sidennavbar/current_user_app_bar.dart';
 import 'package:inventaris_v_pbm/page/profil.dart';
 import 'page/barang.dart';
 import 'page/lokasi.dart';
