@@ -1,15 +1,15 @@
-/// Role akun sesuai pilihan pada wireframe (Mahasiswa, Laboran, Administrator).
+/// Role akun yang dipakai sistem (Mahasiswa, Aslab, Admin / Kepala Lab).
 enum UserRole {
   mahasiswa('Mahasiswa'),
-  laboran('Laboran'),
-  administrator('Administrator');
+  aslab('Aslab'),
+  admin('Admin / Kepala Lab');
 
   const UserRole(this.label);
 
   final String label;
 
-  /// Hanya Administrator yang boleh mengakses panel admin.
-  bool get isAdmin => this == UserRole.administrator;
+  /// Hanya Admin / Kepala Lab yang boleh mengakses panel admin.
+  bool get isAdmin => this == UserRole.admin;
 }
 
 class UserAccount {

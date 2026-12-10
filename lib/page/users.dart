@@ -7,7 +7,7 @@ import 'package:inventaris_v_pbm/page/user_form.dart';
 import 'package:inventaris_v_pbm/sidennavbar/current_user_app_bar.dart';
 import 'package:inventaris_v_pbm/sidennavbar/sidebar.dart';
 
-/// Menu Data User (khusus Administrator).
+/// Menu Data User (khusus Admin / Kepala Lab).
 class UsersPage extends StatefulWidget {
   const UsersPage({super.key});
 

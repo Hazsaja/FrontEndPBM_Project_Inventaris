@@ -95,7 +95,7 @@ class _UserFormPageState extends State<UserFormPage> {
         final isSelf = AuthService.instance.currentUser?.id == account.id;
         if (isSelf && account.role.isAdmin && !_role.isAdmin) {
           throw const AppException(
-            'Anda tidak dapat mengubah role akun sendiri dari Administrator.',
+            'Anda tidak dapat mengubah role akun sendiri dari Admin / Kepala Lab.',
           );
         }
 

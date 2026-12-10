@@ -7,7 +7,7 @@ import 'package:inventaris_v_pbm/models/user_account.dart';
 import 'package:inventaris_v_pbm/sidennavbar/current_user_app_bar.dart';
 import 'package:inventaris_v_pbm/sidennavbar/sidebar.dart';
 
-/// Halaman Profil untuk Administrator (profil_admin.dart) dan user biasa
+/// Halaman Profil untuk Admin / Kepala Lab (profil_admin.dart) dan user biasa
 /// (profil_user.dart). Selalu menampilkan data user yang sedang login.
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key, required this.currentRoute});
