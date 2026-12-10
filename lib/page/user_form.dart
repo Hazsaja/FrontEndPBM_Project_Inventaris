@@ -5,6 +5,24 @@ import 'package:inventaris_v_pbm/auth/validators.dart';
 import 'package:inventaris_v_pbm/data/user_repository.dart';
 import 'package:inventaris_v_pbm/models/user_account.dart';
 
+const Color _warnaLatar = Color(0xFFF1F5F9);
+const Color _warnaUtama = Color(0xFF1E3A8A);
+
+InputDecoration _dekorasi({
+  String? hintText,
+  Widget? suffixIcon,
+  bool readOnly = false,
+}) {
+  return inputDecoration(
+    hintText: hintText,
+    suffixIcon: suffixIcon,
+    readOnly: readOnly,
+  ).copyWith(
+    focusColor: _warnaUtama,
+    hoverColor: _warnaUtama,
+  );
+}
+
 /// Form Tambah User (account == null) dan Edit User (account != null).
 /// Mengembalikan true ke halaman sebelumnya jika data berhasil disimpan.
 class UserFormPage extends StatefulWidget {
@@ -127,15 +145,23 @@ class _UserFormPageState extends State<UserFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
+    return Theme(
+      data: Theme.of(context).copyWith(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: _warnaUtama,
+          primary: _warnaUtama,
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: _warnaLatar,
+        appBar: AppBar(
         backgroundColor: Colors.white,
         foregroundColor: kTextDark,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         title: Text(
           _isEdit ? 'Edit User' : 'Tambah User Baru',
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
@@ -143,7 +169,7 @@ class _UserFormPageState extends State<UserFormPage> {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         child: Form(
           key: _formKey,
           autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -158,7 +184,8 @@ class _UserFormPageState extends State<UserFormPage> {
                 'Nama Lengkap',
                 TextFormField(
                   controller: _namaController,
-                  decoration: inputDecoration(hintText: 'Nama lengkap'),
+                  cursorColor: _warnaUtama,
+                  decoration: _dekorasi(hintText: 'Nama lengkap'),
                   validator: (value) =>
                       Validators.requiredField(value, 'Nama lengkap'),
                 ),
@@ -169,7 +196,8 @@ class _UserFormPageState extends State<UserFormPage> {
                 TextFormField(
                   controller: _npmController,
                   keyboardType: TextInputType.number,
-                  decoration: inputDecoration(hintText: 'NPM / NIDN'),
+                  cursorColor: _warnaUtama,
+                  decoration: _dekorasi(hintText: 'NPM / NIDN'),
                   validator: Validators.npm,
                 ),
               ),
@@ -179,7 +207,8 @@ class _UserFormPageState extends State<UserFormPage> {
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: inputDecoration(hintText: 'email@unsika.ac.id'),
+                  cursorColor: _warnaUtama,
+                  decoration: _dekorasi(hintText: 'email@unsika.ac.id'),
                   validator: Validators.email,
                 ),
               ),
@@ -189,7 +218,8 @@ class _UserFormPageState extends State<UserFormPage> {
                 TextFormField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
-                  decoration: inputDecoration(
+                  cursorColor: _warnaUtama,
+                  decoration: _dekorasi(
                     hintText: _isEdit
                         ? 'Kosongkan jika tidak diubah'
                         : 'Minimal 8 karakter',
@@ -220,7 +250,9 @@ class _UserFormPageState extends State<UserFormPage> {
                       'Role',
                       DropdownButtonFormField<UserRole>(
                         initialValue: _role,
-                        decoration: inputDecoration(),
+                        dropdownColor: Colors.white,
+                        focusColor: _warnaUtama,
+                        decoration: _dekorasi(),
                         items: [
                           for (final role in _roleOptions)
                             DropdownMenuItem<UserRole>(
@@ -240,7 +272,8 @@ class _UserFormPageState extends State<UserFormPage> {
                       'Kelas',
                       TextFormField(
                         controller: _kelasController,
-                        decoration: inputDecoration(hintText: 'TI-3A'),
+                        cursorColor: _warnaUtama,
+                        decoration: _dekorasi(hintText: 'TI-3A'),
                         validator: _validateKelas,
                       ),
                     ),
@@ -257,7 +290,8 @@ class _UserFormPageState extends State<UserFormPage> {
                       TextFormField(
                         controller: _angkatanController,
                         keyboardType: TextInputType.number,
-                        decoration: inputDecoration(hintText: '2021'),
+                        cursorColor: _warnaUtama,
+                        decoration: _dekorasi(hintText: '2021'),
                         validator: _validateAngkatan,
                       ),
                     ),
@@ -269,7 +303,8 @@ class _UserFormPageState extends State<UserFormPage> {
                       TextFormField(
                         controller: _noHpController,
                         keyboardType: TextInputType.phone,
-                        decoration: inputDecoration(hintText: '0812...'),
+                        cursorColor: _warnaUtama,
+                        decoration: _dekorasi(hintText: '0812...'),
                         validator: Validators.phone,
                       ),
                     ),
@@ -291,6 +326,11 @@ class _UserFormPageState extends State<UserFormPage> {
                       height: 48,
                       child: OutlinedButton(
                         onPressed: () => Navigator.of(context).pop(),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _warnaUtama,
+                          side: const BorderSide(color: _warnaUtama),
+                          minimumSize: const Size(0, 48),
+                        ),
                         child: const Text('Batal'),
                       ),
                     ),
@@ -299,8 +339,13 @@ class _UserFormPageState extends State<UserFormPage> {
                   Expanded(
                     child: SizedBox(
                       height: 48,
-                      child: FilledButton(
+                      child: ElevatedButton(
                         onPressed: _save,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _warnaUtama,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(0, 48),
+                        ),
                         child: const Text('Simpan'),
                       ),
                     ),
@@ -310,6 +355,7 @@ class _UserFormPageState extends State<UserFormPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

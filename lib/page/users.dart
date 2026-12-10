@@ -7,6 +7,28 @@ import 'package:inventaris_v_pbm/page/user_form.dart';
 import 'package:inventaris_v_pbm/sidennavbar/current_user_app_bar.dart';
 import 'package:inventaris_v_pbm/sidennavbar/sidebar.dart';
 
+const Color _warnaLatar = Color(0xFFF1F5F9);
+const Color _warnaUtama = Color(0xFF1E3A8A);
+const Color _warnaKartu = Color(0xFFF8FAFC);
+const Color _warnaBahaya = Color(0xFFDC2626);
+
+InputDecoration _dekorasi({
+  String? hintText,
+  Widget? suffixIcon,
+  Widget? prefixIcon,
+  bool readOnly = false,
+}) {
+  return inputDecoration(
+    hintText: hintText,
+    suffixIcon: suffixIcon,
+    readOnly: readOnly,
+  ).copyWith(
+    prefixIcon: prefixIcon,
+    focusColor: _warnaUtama,
+    hoverColor: _warnaUtama,
+  );
+}
+
 /// Menu Data User (khusus Admin / Kepala Lab).
 class UsersPage extends StatefulWidget {
   const UsersPage({super.key});
@@ -39,7 +61,12 @@ class _UsersPageState extends State<UsersPage> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: _warnaUtama,
+      ),
+    );
   }
 
   Future<void> _openForm({UserAccount? account}) async {
@@ -65,37 +92,39 @@ class _UsersPageState extends State<UsersPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Konfirmasi Hapus'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text.rich(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        title: const Text(
+          'Konfirmasi Hapus',
+          style: TextStyle(fontSize: 20),
+        ),
+        content: Text.rich(
+          TextSpan(
+            children: [
+              const TextSpan(text: 'Apakah Anda yakin ingin menghapus user '),
               TextSpan(
-                children: [
-                  const TextSpan(text: 'Apakah Anda yakin ingin menghapus user '),
-                  TextSpan(
-                    text: account.nama,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const TextSpan(text: '?'),
-                ],
+                text: account.nama,
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Tindakan ini tidak dapat dibatalkan.',
-              style: TextStyle(color: kTextMuted, fontSize: 12),
-            ),
-          ],
+              const TextSpan(text: ' ? Tindakan ini tidak dapat dibatalkan.'),
+            ],
+          ),
         ),
         actions: [
-          TextButton(
+          OutlinedButton(
             onPressed: () => Navigator.pop(dialogContext, false),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _warnaUtama,
+              side: const BorderSide(color: _warnaUtama),
+            ),
             child: const Text('Batal'),
           ),
-          FilledButton(
+          ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _warnaBahaya,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Hapus'),
           ),
         ],
@@ -131,15 +160,7 @@ class _UsersPageState extends State<UsersPage> {
           ),
           const SizedBox(height: 12),
           if (users.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 32),
-              child: Center(
-                child: Text(
-                  'Tidak ada user yang cocok dengan pencarian.',
-                  style: TextStyle(color: kTextMuted),
-                ),
-              ),
-            ),
+            const _KosongState('Tidak ada user yang cocok dengan pencarian.'),
           for (final user in users) ...[
             _UserCard(
               account: user,
@@ -155,7 +176,15 @@ class _UsersPageState extends State<UsersPage> {
 
     return DefaultTabController(
       length: 2,
-      child: Scaffold(
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: _warnaUtama,
+            primary: _warnaUtama,
+          ),
+        ),
+        child: Scaffold(
+        backgroundColor: _warnaLatar,
         appBar: currentUserAppBar(),
         drawer: const MyDrawer(currentroute: 'users.dart'),
         body: Column(
@@ -164,16 +193,21 @@ class _UsersPageState extends State<UsersPage> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: Row(
                 children: [
-                  const Expanded(
-                    child: Text(
-                      'Pengguna sistem',
-                      style: TextStyle(color: kTextMuted, fontSize: 13),
+                  Expanded(
+                    child: _JudulHalaman(
+                      judul: 'Data User',
+                      subjudul: 'Kelola mahasiswa dan laboran laboratorium',
                     ),
                   ),
-                  FilledButton.icon(
+                  ElevatedButton.icon(
                     onPressed: () => _openForm(),
                     icon: const Icon(Icons.add, size: 18),
                     label: const Text('Tambah User'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _warnaUtama,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 48),
+                    ),
                   ),
                 ],
               ),
@@ -183,9 +217,9 @@ class _UsersPageState extends State<UsersPage> {
               child: TextField(
                 controller: _searchController,
                 onChanged: (_) => setState(() {}),
-                decoration: inputDecoration(
+                cursorColor: _warnaUtama,
+                decoration: _dekorasi(
                   hintText: 'Cari nama, NPM/NIDN, atau email...',
-                ).copyWith(
                   prefixIcon: const Icon(Icons.search, color: kTextMuted),
                 ),
               ),
@@ -216,6 +250,7 @@ class _UsersPageState extends State<UsersPage> {
             ),
           ],
         ),
+        ),
       ),
     );
   }
@@ -243,8 +278,8 @@ class _UserCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        border: Border.all(color: kInputBorder),
+        color: _warnaKartu,
+        border: Border.all(color: kBorder, width: 1.5),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -258,13 +293,13 @@ class _UserCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: kTextDark,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              _RoleBadge(label: account.role.label),
+              _StatusBadge(role: account.role),
             ],
           ),
           const SizedBox(height: 4),
@@ -283,13 +318,25 @@ class _UserCard extends StatelessWidget {
               Expanded(
                 child: OutlinedButton(
                   onPressed: onEdit,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: kTextDark,
+                    side: const BorderSide(color: kBorder),
+                    minimumSize: const Size(0, 44),
+                    padding: EdgeInsets.zero,
+                  ),
                   child: const Text('Edit'),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: FilledButton(
+                child: ElevatedButton(
                   onPressed: onDelete,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _warnaBahaya,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 44),
+                    padding: EdgeInsets.zero,
+                  ),
                   child: const Text('Hapus'),
                 ),
               ),
@@ -301,22 +348,87 @@ class _UserCard extends StatelessWidget {
   }
 }
 
-class _RoleBadge extends StatelessWidget {
-  const _RoleBadge({required this.label});
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.role});
 
-  final String label;
+  final UserRole role;
 
   @override
   Widget build(BuildContext context) {
+    final (background, foreground) = switch (role) {
+      UserRole.mahasiswa => (const Color(0xFFDBEAFE), const Color(0xFF1D4ED8)),
+      UserRole.aslab => (const Color(0xFFFEF3C7), const Color(0xFFB45309)),
+      _ => (kBorder, kTextDark),
+    };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        border: Border.all(color: kTextDark),
-        borderRadius: BorderRadius.circular(999),
+        color: background,
+        borderRadius: BorderRadius.circular(99),
       ),
       child: Text(
-        label,
-        style: const TextStyle(color: kTextDark, fontSize: 12),
+        role.label,
+        style: TextStyle(
+          color: foreground,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+class _JudulHalaman extends StatelessWidget {
+  const _JudulHalaman({required this.judul, required this.subjudul});
+
+  final String judul;
+  final String subjudul;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            judul,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: kTextDark,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subjudul,
+            style: const TextStyle(fontSize: 13, color: kTextMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _KosongState extends StatelessWidget {
+  const _KosongState(this.pesan);
+
+  final String pesan;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 40),
+      child: Column(
+        children: [
+          const Icon(Icons.inbox_outlined, size: 40, color: kTextMuted),
+          const SizedBox(height: 10),
+          Text(
+            pesan,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: kTextMuted),
+          ),
+        ],
       ),
     );
   }
