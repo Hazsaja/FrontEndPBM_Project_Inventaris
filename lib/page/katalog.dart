@@ -407,6 +407,8 @@ class _KatalogState extends State<Katalog> {
               kategori: _kategori,
               lokasi: _lokasi,
               kondisi: _kondisi,
+              kategoriOptions:
+                  dataBarang.map((barang) => barang.kategori).toSet().toList(),
               onKategori: (v) => setState(() => _kategori = v),
               onLokasi: (v) => setState(() => _lokasi = v),
               onKondisi: (v) => setState(() => _kondisi = v),
