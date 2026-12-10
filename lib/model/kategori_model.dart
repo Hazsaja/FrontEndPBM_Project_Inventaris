@@ -1,4 +1,3 @@
-
 class Kategori {
   String nama;
   String deskripsi;

@@ -333,13 +333,13 @@ class _KategoriPageState extends State<KategoriPage> {
                     final int columns = constraints.maxWidth >= 1100
                         ? 3
                         : constraints.maxWidth >= 700
-                        ? 2
-                        : 1;
+                            ? 2
+                            : 1;
 
                     final double spacing = 16;
                     final double cardWidth =
                         (constraints.maxWidth - (spacing * (columns - 1))) /
-                        columns;
+                            columns;
 
                     return Wrap(
                       spacing: spacing,
