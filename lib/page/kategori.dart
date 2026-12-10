@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:inventaris_v_pbm/page/barang.dart' show dataBarang;
 import 'package:inventaris_v_pbm/sidennavbar/customAppBar.dart';
 
 import '../sidennavbar/sidebar.dart';
+import '../data/kategori_api_service.dart';
 import '../model/kategori_model.dart';
 import '../widgets/kategori_card.dart';
 import 'kategori_form_dialog.dart';
@@ -15,47 +17,48 @@ class KategoriPage extends StatefulWidget {
 
 class _KategoriPageState extends State<KategoriPage> {
   final TextEditingController searchController = TextEditingController();
-
-  final List<Kategori> daftarKategori = [
-    Kategori(
-      nama: 'Alat Lab',
-      deskripsi: 'Peralatan untuk kebutuhan laboratorium.',
-    ),
-    Kategori(
-      nama: 'Glassware',
-      deskripsi: 'Peralatan laboratorium berbahan kaca.',
-    ),
-    Kategori(
-      nama: 'Elektronik',
-      deskripsi: 'Peralatan elektronik laboratorium.',
-    ),
-    Kategori(
-      nama: 'Peralatan Komputer',
-      deskripsi: 'Perangkat komputer dan perlengkapannya.',
-    ),
-    Kategori(
-      nama: 'Multimedia',
-      deskripsi: 'Peralatan untuk kebutuhan multimedia.',
-    ),
-  ];
-
-  final List<DataBarangInventaris> daftarBarang = [
-    DataBarangInventaris(nama: 'Mikroskop', kategori: 'Alat Lab'),
-    DataBarangInventaris(nama: 'Gelas Ukur', kategori: 'Glassware'),
-    DataBarangInventaris(nama: 'Multimeter', kategori: 'Elektronik'),
-    DataBarangInventaris(nama: 'Keyboard', kategori: 'Peralatan Komputer'),
-    DataBarangInventaris(nama: 'Proyektor', kategori: 'Multimedia'),
-    DataBarangInventaris(nama: 'Tabung Reaksi', kategori: 'Glassware'),
-    DataBarangInventaris(nama: 'Laptop', kategori: 'Peralatan Komputer'),
-    DataBarangInventaris(nama: 'Osiloskop', kategori: 'Elektronik'),
-  ];
+  final KategoriApiService _kategoriApi = KategoriApiService.instance;
+  final List<Kategori> daftarKategori = [];
+  bool _sedangMemuat = true;
+  String? _pesanError;
 
   String kataKunci = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _muatKategori();
+  }
 
   @override
   void dispose() {
     searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _muatKategori() async {
+    if (mounted) {
+      setState(() {
+        _sedangMemuat = true;
+        _pesanError = null;
+      });
+    }
+    try {
+      final hasil = await _kategoriApi.getAll();
+      if (!mounted) return;
+      setState(() {
+        daftarKategori
+          ..clear()
+          ..addAll(hasil);
+        _sedangMemuat = false;
+      });
+    } on KategoriApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _pesanError = error.message;
+        _sedangMemuat = false;
+      });
+    }
   }
 
   List<Kategori> get kategoriTampil {
@@ -72,9 +75,14 @@ class _KategoriPageState extends State<KategoriPage> {
   }
 
   int hitungBarang(String namaKategori) {
-    return daftarBarang
-        .where((barang) => barang.kategori == namaKategori)
-        .length;
+    return dataBarang.where((barang) => barang.kategori == namaKategori).length;
+  }
+
+  int _hitungBarangKategori(Kategori kategori) {
+    return dataBarang.where((barang) {
+      return barang.kategoriId == kategori.id ||
+          (barang.kategoriId == null && barang.kategori == kategori.nama);
+    }).length;
   }
 
   Future<void> tampilkanForm({Kategori? kategori}) async {
@@ -109,55 +117,61 @@ class _KategoriPageState extends State<KategoriPage> {
       return;
     }
 
-    setState(() {
-      if (kategoriEdit != null) {
-        // Perbarui kategori yang sudah ada.
-        final String namaLama = kategoriEdit.nama;
-
-        kategoriEdit.nama = namaBaru;
-        kategoriEdit.deskripsi = deskripsiBaru;
-
-        // Sesuaikan nama kategori pada barang yang sudah terhubung.
-        for (final barang in daftarBarang) {
-          if (barang.kategori == namaLama) {
-            // DataBarangInventaris.kategori bersifat final,
-            // jadi barang perlu diganti dengan objek baru.
-            final index = daftarBarang.indexOf(barang);
-
-            daftarBarang[index] = DataBarangInventaris(
-              nama: barang.nama,
-              kategori: namaBaru,
-            );
+    try {
+      if (kategoriEdit == null) {
+        await _kategoriApi.create(nama: namaBaru, deskripsi: deskripsiBaru);
+      } else {
+        final id = kategoriEdit.id;
+        if (id == null) {
+          throw const KategoriApiException(
+            'Kategori tidak memiliki ID dari server. Muat ulang data lalu coba lagi.',
+          );
+        }
+        final namaLama = kategoriEdit.nama;
+        await _kategoriApi.update(
+          id,
+          nama: namaBaru,
+          deskripsi: deskripsiBaru,
+        );
+        for (final barang in dataBarang) {
+          if (barang.kategoriId == id ||
+              (barang.kategoriId == null && barang.kategori == namaLama)) {
+            barang
+              ..kategori = namaBaru
+              ..kategoriId = id;
           }
         }
-      } else {
-        // Tambahkan kategori baru.
-        daftarKategori.add(Kategori(nama: namaBaru, deskripsi: deskripsiBaru));
       }
-    });
+      await _muatKategori();
+      if (mounted && _pesanError == null) {
+        _notifikasi(
+          kategoriEdit == null
+              ? 'Kategori berhasil ditambahkan.'
+              : 'Kategori berhasil diperbarui.',
+        );
+      }
+    } on KategoriApiException catch (error) {
+      if (mounted) _notifikasi(error.message, error: true);
+    }
   }
 
   bool identik(Kategori item, Kategori? kategoriEdit) {
     return kategoriEdit != null && identical(item, kategoriEdit);
   }
 
-  void hapusKategori(Kategori kategori) {
-    final int jumlahBarang = hitungBarang(kategori.nama);
+  Future<void> hapusKategori(Kategori kategori) async {
+    final int jumlahBarang = _hitungBarangKategori(kategori);
 
     if (jumlahBarang > 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Kategori "${kategori.nama}" tidak dapat dihapus '
-            'karena masih memiliki $jumlahBarang barang.',
-          ),
-          backgroundColor: Colors.orange.shade800,
-        ),
+      _notifikasi(
+        'Kategori "${kategori.nama}" tidak dapat dihapus '
+        'karena masih memiliki $jumlahBarang barang.',
+        error: true,
       );
       return;
     }
 
-    showDialog<void>(
+    final konfirmasi = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
@@ -168,7 +182,7 @@ class _KategoriPageState extends State<KategoriPage> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
+              onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('Batal'),
             ),
             ElevatedButton(
@@ -176,22 +190,37 @@ class _KategoriPageState extends State<KategoriPage> {
                 backgroundColor: Colors.red,
                 foregroundColor: Colors.white,
               ),
-              onPressed: () {
-                setState(() {
-                  daftarKategori.remove(kategori);
-                });
-
-                Navigator.pop(dialogContext);
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Kategori berhasil dihapus.')),
-                );
-              },
+              onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Hapus'),
             ),
           ],
         );
       },
+    );
+    if (konfirmasi != true || !mounted) return;
+
+    final id = kategori.id;
+    if (id == null) {
+      _notifikasi('Kategori tidak memiliki ID dari server.', error: true);
+      return;
+    }
+    try {
+      await _kategoriApi.delete(id);
+      await _muatKategori();
+      if (mounted && _pesanError == null) {
+        _notifikasi('Kategori berhasil dihapus.');
+      }
+    } on KategoriApiException catch (error) {
+      if (mounted) _notifikasi(error.message, error: true);
+    }
+  }
+
+  void _notifikasi(String pesan, {bool error = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(pesan),
+        backgroundColor: error ? Colors.red.shade700 : null,
+      ),
     );
   }
 
@@ -244,7 +273,7 @@ class _KategoriPageState extends State<KategoriPage> {
                       ),
                       _buildSummaryCard(
                         title: 'Total Barang',
-                        value: daftarBarang.length.toString(),
+                        value: dataBarang.length.toString(),
                         icon: Icons.inventory_2_outlined,
                         color: const Color(0xFF16A34A),
                         width: narrow
@@ -298,7 +327,37 @@ class _KategoriPageState extends State<KategoriPage> {
               const SizedBox(height: 24),
 
               // Daftar kategori.
-              if (dataTampil.isEmpty)
+              if (_sedangMemuat)
+                const Padding(
+                  padding: EdgeInsets.all(36),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_pesanError != null)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.red.shade100),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        _pesanError!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.red.shade700),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: _muatKategori,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Coba lagi'),
+                      ),
+                    ],
+                  ),
+                )
+              else if (dataTampil.isEmpty)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(32),
@@ -349,7 +408,7 @@ class _KategoriPageState extends State<KategoriPage> {
                           width: cardWidth,
                           child: KategoriCard(
                             kategori: kategori,
-                            jumlahBarang: hitungBarang(kategori.nama),
+                            jumlahBarang: _hitungBarangKategori(kategori),
                             isMobile: isMobile,
                             onEdit: () => tampilkanForm(kategori: kategori),
                             onDelete: () => hapusKategori(kategori),

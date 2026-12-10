@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:inventaris_v_pbm/data/lokasi_repository.dart';
+import 'package:inventaris_v_pbm/data/kategori_api_service.dart';
+import 'package:inventaris_v_pbm/model/kategori_model.dart';
 import 'package:inventaris_v_pbm/sidennavbar/customAppBar.dart';
 import 'package:inventaris_v_pbm/sidennavbar/sidebar.dart';
 import 'package:file_picker/file_picker.dart';
@@ -11,11 +13,21 @@ const Color warnaAbu = Color(0xFF64748B);
 const Color warnaGaris = Color(0xFFE2E8F0);
 const Color warnaLatar = Color(0xFFF1F5F9);
 
+// Legacy options retained for modules that still use their existing filters.
+// The Barang form and its own filter receive the live API categories.
+const List<String> daftarKategori = [
+  'Elektronik',
+  'Jaringan',
+  'Mikrokontroler',
+  'Sensor',
+];
+
 class ItemBarang {
   int id;
   String kode;
   String nama;
   String kategori;
+  int? kategoriId;
   String lokasi;
   String lab;
   int stok;
@@ -29,6 +41,7 @@ class ItemBarang {
     required this.kode,
     required this.nama,
     required this.kategori,
+    this.kategoriId,
     required this.lokasi,
     required this.lab,
     required this.stok,
@@ -38,13 +51,6 @@ class ItemBarang {
     this.gambarBytes,
   });
 }
-
-const List<String> daftarKategori = [
-  'Elektronik',
-  'Jaringan',
-  'Mikrokontroler',
-  'Sensor',
-];
 
 /// Daftar lokasi diambil dari tabel `lokasi` (SQLite) supaya form Barang dan
 /// filter Laporan selalu memakai lokasi yang sama dengan halaman Lokasi.
@@ -371,6 +377,7 @@ class KartuFilter extends StatelessWidget {
   final String? kategori;
   final String? lokasi;
   final String? kondisi;
+  final List<String> kategoriOptions;
   final ValueChanged<String?> onKategori;
   final ValueChanged<String?> onLokasi;
   final ValueChanged<String?> onKondisi;
@@ -383,6 +390,7 @@ class KartuFilter extends StatelessWidget {
     required this.kategori,
     required this.lokasi,
     required this.kondisi,
+    this.kategoriOptions = daftarKategori,
     required this.onKategori,
     required this.onLokasi,
     required this.onKondisi,
@@ -443,7 +451,7 @@ class KartuFilter extends StatelessWidget {
             decoration: dekorasi('Nama atau kode barang'),
           ),
           _label('Kategori'),
-          _dropdown('Semua Kategori', kategori, daftarKategori, onKategori),
+          _dropdown('Semua Kategori', kategori, kategoriOptions, onKategori),
           _label('Lokasi'),
           _dropdown('Semua Lokasi', lokasi, daftarLokasi, onLokasi),
           _label('Kondisi'),
@@ -483,8 +491,13 @@ class KartuFilter extends StatelessWidget {
 
 class FormBarang extends StatefulWidget {
   final ItemBarang? barang;
+  final KategoriApiService? kategoriApiService;
 
-  const FormBarang({super.key, this.barang});
+  const FormBarang({
+    super.key,
+    this.barang,
+    this.kategoriApiService,
+  });
 
   @override
   State<FormBarang> createState() => _FormBarangState();
@@ -497,6 +510,10 @@ class _FormBarangState extends State<FormBarang> {
   late TextEditingController _stok;
   late TextEditingController _deskripsi;
   String? _kategori;
+  int? _kategoriId;
+  List<Kategori> _kategoriOptions = [];
+  bool _memuatKategori = true;
+  String? _errorKategori;
   String? _lokasi;
   String? _lab;
   String _kondisi = 'Baik';
@@ -513,11 +530,41 @@ class _FormBarangState extends State<FormBarang> {
     _stok = TextEditingController(text: b == null ? '' : '${b.stok}');
     _deskripsi = TextEditingController(text: b?.deskripsi ?? '');
     _kategori = b?.kategori;
+    _kategoriId = b?.kategoriId;
     _lokasi = b?.lokasi;
     _lab = b?.lab;
     _kondisi = b?.kondisi ?? 'Baik';
     _linkLama = b?.gambar ?? '';
     _bytes = b?.gambarBytes;
+    _muatKategori();
+  }
+
+  Future<void> _muatKategori() async {
+    try {
+      final categories =
+          await (widget.kategoriApiService ?? KategoriApiService.instance)
+              .getAll();
+      if (!mounted) return;
+      final matchedCategory = categories
+              .where((category) => category.id == _kategoriId)
+              .firstOrNull ??
+          categories
+              .where((category) => category.nama == _kategori)
+              .firstOrNull;
+      setState(() {
+        _kategoriOptions = categories;
+        _kategoriId = matchedCategory?.id;
+        _kategori = matchedCategory?.nama ?? _kategori;
+        _memuatKategori = false;
+        _errorKategori = null;
+      });
+    } on KategoriApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _memuatKategori = false;
+        _errorKategori = error.message;
+      });
+    }
   }
 
   @override
@@ -598,13 +645,18 @@ class _FormBarangState extends State<FormBarang> {
 
   void _simpan() {
     if (_formKey.currentState!.validate()) {
+      final selectedCategory = _kategoriOptions
+          .where((category) => category.id == _kategoriId)
+          .firstOrNull;
+      if (selectedCategory == null) return;
       Navigator.pop(
         context,
         ItemBarang(
           id: widget.barang?.id ?? 0,
           kode: _kode.text.trim(),
           nama: _nama.text.trim(),
-          kategori: _kategori!,
+          kategori: selectedCategory.nama,
+          kategoriId: selectedCategory.id,
           lokasi: _lokasi!,
           lab: _lab!,
           stok: int.parse(_stok.text),
@@ -718,8 +770,78 @@ class _FormBarangState extends State<FormBarang> {
                       _dua(
                         _field(
                           'Kategori',
-                          _dropdown(_kategori, daftarKategori, 'Pilih kategori',
-                              (v) => setState(() => _kategori = v)),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              DropdownButtonFormField<int>(
+                                key: ValueKey(
+                                    'kategori-options-${_kategoriOptions.length}'),
+                                initialValue: _kategoriId,
+                                isExpanded: true,
+                                decoration: dekorasi(''),
+                                items: _kategoriOptions
+                                    .where((category) => category.id != null)
+                                    .map((category) => DropdownMenuItem<int>(
+                                          value: category.id,
+                                          child: Text(category.nama),
+                                        ))
+                                    .toList(),
+                                onChanged: _memuatKategori
+                                    ? null
+                                    : (id) {
+                                        setState(() {
+                                          _kategoriId = id;
+                                          _kategori = _kategoriOptions
+                                              .where((category) =>
+                                                  category.id == id)
+                                              .firstOrNull
+                                              ?.nama;
+                                        });
+                                      },
+                                validator: (value) => value == null
+                                    ? 'Pilih kategori dari server'
+                                    : null,
+                              ),
+                              if (_memuatKategori)
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 6),
+                                  child: LinearProgressIndicator(),
+                                ),
+                              if (_errorKategori != null)
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        _errorKategori!,
+                                        style: TextStyle(
+                                          color: Colors.red.shade700,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Muat ulang kategori',
+                                      onPressed: _muatKategori,
+                                      icon: const Icon(Icons.refresh),
+                                    ),
+                                  ],
+                                ),
+                              if (!_memuatKategori &&
+                                  _errorKategori == null &&
+                                  _kategoriId == null &&
+                                  _kategori != null)
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 6),
+                                  child: Text(
+                                    'Kategori lama tidak ditemukan di API. Pilih kategori yang tersedia.',
+                                    style: TextStyle(
+                                      color: Colors.deepOrange,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                         _field(
                           'Lokasi',
@@ -824,6 +946,7 @@ class Barang extends StatefulWidget {
 
 class _BarangState extends State<Barang> {
   final TextEditingController _cari = TextEditingController();
+  List<Kategori> _kategoriOptions = [];
   String? _kategori;
   String? _lokasi;
   String? _kondisi;
@@ -832,6 +955,21 @@ class _BarangState extends State<Barang> {
   String? _fKategori;
   String? _fLokasi;
   String? _fKondisi;
+
+  @override
+  void initState() {
+    super.initState();
+    _muatKategoriFilter();
+  }
+
+  Future<void> _muatKategoriFilter() async {
+    try {
+      final categories = await KategoriApiService.instance.getAll();
+      if (mounted) setState(() => _kategoriOptions = categories);
+    } on KategoriApiException {
+      // FormBarang surfaces the connection error when a category is required.
+    }
+  }
 
   @override
   void dispose() {
@@ -1101,6 +1239,8 @@ class _BarangState extends State<Barang> {
               kategori: _kategori,
               lokasi: _lokasi,
               kondisi: _kondisi,
+              kategoriOptions:
+                  _kategoriOptions.map((category) => category.nama).toList(),
               onKategori: (v) => setState(() => _kategori = v),
               onLokasi: (v) => setState(() => _lokasi = v),
               onKondisi: (v) => setState(() => _kondisi = v),

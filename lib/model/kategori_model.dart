@@ -1,19 +1,27 @@
 class Kategori {
-  String nama;
-  String deskripsi;
+  final int? id;
+  final String nama;
+  final String deskripsi;
+  final String? createdAt;
 
   Kategori({
+    this.id,
     required this.nama,
     required this.deskripsi,
+    this.createdAt,
   });
-}
 
-class DataBarangInventaris {
-  final String nama;
-  final String kategori;
+  factory Kategori.fromJson(Map<String, dynamic> json) {
+    return Kategori(
+      id: (json['id'] as num?)?.toInt(),
+      nama: json['nama_kategori'] as String? ?? '',
+      deskripsi: json['deskripsi'] as String? ?? '',
+      createdAt: json['created_at'] as String?,
+    );
+  }
 
-  DataBarangInventaris({
-    required this.nama,
-    required this.kategori,
-  });
+  Map<String, dynamic> toJson() => {
+        'nama_kategori': nama,
+        'deskripsi': deskripsi,
+      };
 }
