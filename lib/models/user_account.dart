@@ -1,7 +1,7 @@
 /// Role akun yang dipakai sistem (Mahasiswa, Aslab, Admin / Kepala Lab).
 enum UserRole {
   mahasiswa('Mahasiswa'),
-  aslab('Aslab'),
+  aslab('Laboran (Asisten Lab)'),
   admin('Admin / Kepala Lab');
 
   const UserRole(this.label);

@@ -31,6 +31,12 @@ class _UserFormPageState extends State<UserFormPage> {
 
   bool get _isEdit => widget.account != null;
 
+  /// Saat tambah hanya Mahasiswa dan Laboran (Asisten Lab) yang boleh dibuat.
+  /// Saat edit semua role tetap tersedia.
+  List<UserRole> get _roleOptions => _isEdit
+      ? UserRole.values
+      : const [UserRole.mahasiswa, UserRole.aslab];
+
   @override
   void initState() {
     super.initState();
@@ -216,7 +222,7 @@ class _UserFormPageState extends State<UserFormPage> {
                         initialValue: _role,
                         decoration: inputDecoration(),
                         items: [
-                          for (final role in UserRole.values)
+                          for (final role in _roleOptions)
                             DropdownMenuItem<UserRole>(
                               value: role,
                               child: Text(role.label),

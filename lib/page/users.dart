@@ -17,7 +17,6 @@ class UsersPage extends StatefulWidget {
 
 class _UsersPageState extends State<UsersPage> {
   final _searchController = TextEditingController();
-  UserRole? _roleFilter;
 
   @override
   void dispose() {
@@ -25,10 +24,12 @@ class _UsersPageState extends State<UsersPage> {
     super.dispose();
   }
 
-  List<UserAccount> get _visibleUsers {
+  /// Daftar per tab. Admin sengaja tidak dicantumkan, sehingga hanya role
+  /// yang diminta yang bisa tampil di kedua tab.
+  List<UserAccount> _usersFor(UserRole role) {
     final query = _searchController.text.trim().toLowerCase();
     return UserRepository.instance.users.where((user) {
-      final matchesRole = _roleFilter == null || user.role == _roleFilter;
+      final matchesRole = user.role == role;
       final matchesQuery = query.isEmpty ||
           user.nama.toLowerCase().contains(query) ||
           user.npmNidn.toLowerCase().contains(query) ||
@@ -113,57 +114,15 @@ class _UsersPageState extends State<UsersPage> {
 
   @override
   Widget build(BuildContext context) {
-    final users = _visibleUsers;
     final currentId = AuthService.instance.currentUser?.id;
 
-    return Scaffold(
-      appBar: currentUserAppBar(),
-      drawer: const MyDrawer(currentroute: 'users.dart'),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+    Widget daftarTab(UserRole role) {
+      final users = _usersFor(role);
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Pengguna sistem',
-                  style: TextStyle(color: kTextMuted, fontSize: 13),
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: () => _openForm(),
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Tambah User'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _searchController,
-            onChanged: (_) => setState(() {}),
-            decoration: inputDecoration(hintText: 'Cari nama, NPM/NIDN, atau email...')
-                .copyWith(prefixIcon: const Icon(Icons.search, color: kTextMuted)),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<UserRole?>(
-            initialValue: _roleFilter,
-            decoration: inputDecoration(),
-            items: [
-              const DropdownMenuItem<UserRole?>(
-                value: null,
-                child: Text('Semua Role'),
-              ),
-              for (final role in UserRole.values)
-                DropdownMenuItem<UserRole?>(
-                  value: role,
-                  child: Text(role.label),
-                ),
-            ],
-            onChanged: (value) => setState(() => _roleFilter = value),
-          ),
-          const SizedBox(height: 16),
           Text(
-            'Daftar User · Total: ${users.length}',
+            'Daftar ${role.label} · Total: ${users.length}',
             style: const TextStyle(
               color: kTextDark,
               fontSize: 15,
@@ -191,6 +150,72 @@ class _UsersPageState extends State<UsersPage> {
             const SizedBox(height: 12),
           ],
         ],
+      );
+    }
+
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: currentUserAppBar(),
+        drawer: const MyDrawer(currentroute: 'users.dart'),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Pengguna sistem',
+                      style: TextStyle(color: kTextMuted, fontSize: 13),
+                    ),
+                  ),
+                  FilledButton.icon(
+                    onPressed: () => _openForm(),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Tambah User'),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (_) => setState(() {}),
+                decoration: inputDecoration(
+                  hintText: 'Cari nama, NPM/NIDN, atau email...',
+                ).copyWith(
+                  prefixIcon: const Icon(Icons.search, color: kTextMuted),
+                ),
+              ),
+            ),
+            TabBar(
+              isScrollable: true,
+              labelColor: kPrimaryBlue,
+              unselectedLabelColor: kTextMuted,
+              indicatorColor: kPrimaryBlue,
+              indicatorWeight: 2,
+              labelStyle: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+              unselectedLabelStyle: const TextStyle(fontSize: 13),
+              tabs: [
+                Tab(text: UserRole.mahasiswa.label),
+                Tab(text: UserRole.aslab.label),
+              ],
+            ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  daftarTab(UserRole.mahasiswa),
+                  daftarTab(UserRole.aslab),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
