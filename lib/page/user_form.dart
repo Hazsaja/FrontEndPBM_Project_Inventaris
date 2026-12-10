@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:inventaris_v_pbm/auth/auth_service.dart';
 import 'package:inventaris_v_pbm/auth/form_widgets.dart';
 import 'package:inventaris_v_pbm/auth/validators.dart';
 import 'package:inventaris_v_pbm/data/user_repository.dart';
@@ -43,6 +42,7 @@ class _UserFormPageState extends State<UserFormPage> {
   late final TextEditingController _angkatanController;
   late final TextEditingController _noHpController;
   final _passwordController = TextEditingController();
+  late final TextEditingController _roleController;
   late UserRole _role;
   bool _obscurePassword = true;
   String? _errorMessage;
@@ -50,7 +50,7 @@ class _UserFormPageState extends State<UserFormPage> {
   bool get _isEdit => widget.account != null;
 
   /// Saat tambah hanya Mahasiswa dan Laboran (Asisten Lab) yang boleh dibuat.
-  /// Saat edit semua role tetap tersedia.
+  /// Saat edit role tidak dapat diubah.
   List<UserRole> get _roleOptions => _isEdit
       ? UserRole.values
       : const [UserRole.mahasiswa, UserRole.aslab];
@@ -66,6 +66,7 @@ class _UserFormPageState extends State<UserFormPage> {
     _angkatanController = TextEditingController(text: account?.angkatan ?? '');
     _noHpController = TextEditingController(text: account?.noHp ?? '');
     _role = account?.role ?? UserRole.mahasiswa;
+    _roleController = TextEditingController(text: account?.role.label ?? '');
   }
 
   @override
@@ -77,21 +78,19 @@ class _UserFormPageState extends State<UserFormPage> {
     _angkatanController.dispose();
     _noHpController.dispose();
     _passwordController.dispose();
+    _roleController.dispose();
     super.dispose();
   }
 
   String? _validateKelas(String? value) {
-    if (_role == UserRole.mahasiswa) {
-      return Validators.requiredField(value, 'Kelas');
-    }
-    return null;
+    if (_role != UserRole.mahasiswa) return null;
+    return Validators.requiredField(value, 'Kelas');
   }
 
   String? _validateAngkatan(String? value) {
-    if (_role == UserRole.mahasiswa) {
-      final requiredError = Validators.requiredField(value, 'Angkatan');
-      if (requiredError != null) return requiredError;
-    }
+    if (_role != UserRole.mahasiswa) return null;
+    final requiredError = Validators.requiredField(value, 'Angkatan');
+    if (requiredError != null) return requiredError;
     return Validators.angkatan(value);
   }
 
@@ -101,43 +100,39 @@ class _UserFormPageState extends State<UserFormPage> {
 
     final repository = UserRepository.instance;
     final password = _passwordController.text;
+    var result = 'update';
 
     try {
       final account = widget.account;
       if (account == null) {
+        final isMahasiswa = _role == UserRole.mahasiswa;
         repository.create(
           nama: _namaController.text,
           npmNidn: _npmController.text,
           email: _emailController.text,
           password: password,
           role: _role,
-          kelas: _kelasController.text,
-          angkatan: _angkatanController.text,
+          kelas: isMahasiswa ? _kelasController.text : '',
+          angkatan: isMahasiswa ? _angkatanController.text : '',
           noHp: _noHpController.text,
         );
       } else {
-        final isSelf = AuthService.instance.currentUser?.id == account.id;
-        if (isSelf && account.role.isAdmin && !_role.isAdmin) {
-          throw const AppException(
-            'Anda tidak dapat mengubah role akun sendiri dari Admin / Kepala Lab.',
-          );
-        }
-
         var updated = account.copyWith(
           nama: _namaController.text.trim(),
           npmNidn: _npmController.text.trim(),
           email: _emailController.text.trim(),
-          role: _role,
+          role: account.role,
           kelas: _kelasController.text.trim(),
           angkatan: _angkatanController.text.trim(),
           noHp: _noHpController.text.trim(),
         );
         if (password.isNotEmpty) {
           updated = repository.withPassword(updated, password);
+          result = 'reset';
         }
         repository.save(updated);
       }
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(result);
     } on AppException catch (e) {
       setState(() => _errorMessage = e.message);
     }
@@ -246,25 +241,44 @@ class _UserFormPageState extends State<UserFormPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: labeledField(
-                      'Role',
-                      DropdownButtonFormField<UserRole>(
-                        initialValue: _role,
-                        dropdownColor: Colors.white,
-                        focusColor: _warnaUtama,
-                        decoration: _dekorasi(),
-                        items: [
-                          for (final role in _roleOptions)
-                            DropdownMenuItem<UserRole>(
-                              value: role,
-                              child: Text(role.label),
+                    child: _isEdit
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              labeledField(
+                                'Role',
+                                TextFormField(
+                                  controller: _roleController,
+                                  readOnly: true,
+                                  decoration: _dekorasi(readOnly: true),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Role tidak dapat diubah',
+                                style: TextStyle(color: kTextMuted, fontSize: 12),
+                              ),
+                            ],
+                          )
+                        : labeledField(
+                            'Role',
+                            DropdownButtonFormField<UserRole>(
+                              initialValue: _role,
+                              dropdownColor: Colors.white,
+                              focusColor: _warnaUtama,
+                              decoration: _dekorasi(),
+                              items: [
+                                for (final role in _roleOptions)
+                                  DropdownMenuItem<UserRole>(
+                                    value: role,
+                                    child: Text(role.label),
+                                  ),
+                              ],
+                              onChanged: (value) {
+                                if (value != null) setState(() => _role = value);
+                              },
                             ),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) setState(() => _role = value);
-                        },
-                      ),
-                    ),
+                          ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

@@ -70,16 +70,18 @@ class _UsersPageState extends State<UsersPage> {
   }
 
   Future<void> _openForm({UserAccount? account}) async {
-    final saved = await Navigator.of(context).push<bool>(
+    final saved = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => UserFormPage(account: account)),
     );
-    if (saved == true && mounted) {
+    if (saved != null && mounted) {
       setState(() {});
-      _showMessage(
-        account == null
-            ? 'User berhasil ditambahkan.'
-            : 'Data user berhasil diperbarui.',
-      );
+      if (account == null) {
+        _showMessage('User berhasil ditambahkan.');
+      } else if (saved == 'reset') {
+        _showMessage('Password user berhasil direset.');
+      } else {
+        _showMessage('Data user berhasil diperbarui.');
+      }
     }
   }
 
