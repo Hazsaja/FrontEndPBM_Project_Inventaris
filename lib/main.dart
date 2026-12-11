@@ -53,12 +53,12 @@ class MyApp extends StatelessWidget {
         //untuk nama kayak main.dart itu bisa lihat di sidebar.dart
         'login.dart': (context) => LoginPage(),
         'main.dart': (context) => RoleGuard(
-              access: PageAccess.adminOnly,
+              access: PageAccess.staffOnly,
               child: const AdminDashboardPage(),
             ),
         'barang.dart': (context) => Barang(),
         'lokasi.dart': (context) => RoleGuard(
-              access: PageAccess.adminOnly,
+              access: PageAccess.staffOnly,
               child: const LocationLab(),
             ),
         'katalog.dart': (context) => Katalog(),
@@ -68,23 +68,23 @@ class MyApp extends StatelessWidget {
               child: const UsersPage(),
             ),
         'profil_admin.dart': (context) => RoleGuard(
-              access: PageAccess.adminOnly,
+              access: PageAccess.staffOnly,
               child: const ProfilePage(currentRoute: 'profil_admin.dart'),
             ),
         'admin_peminjaman.dart': (context) => RoleGuard(
-              access: PageAccess.adminOnly,
+              access: PageAccess.staffOnly,
               child: const AdminPeminjamanPage(),
             ),
         'admin_pengembalian.dart': (context) => RoleGuard(
-              access: PageAccess.adminOnly,
+              access: PageAccess.staffOnly,
               child: const AdminPengembalianPage(),
             ),
         'aktivitas.dart': (context) => RoleGuard(
-              access: PageAccess.adminOnly,
+              access: PageAccess.staffOnly,
               child: const AktivitasPage(),
             ),
         'laporan.dart': (context) => RoleGuard(
-              access: PageAccess.adminOnly,
+              access: PageAccess.staffOnly,
               child: const LaporanPage(),
             ),
         'riwayat.dart': (context) => RoleGuard(

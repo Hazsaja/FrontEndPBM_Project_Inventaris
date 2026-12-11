@@ -10,6 +10,9 @@ enum UserRole {
 
   /// Hanya Admin / Kepala Lab yang boleh mengakses panel admin.
   bool get isAdmin => this == UserRole.admin;
+
+  /// Admin / Kepala Lab dan Laboran (Asisten Lab) memakai hak akses staff.
+  bool get isStaff => isAdmin || this == UserRole.aslab;
 }
 
 class UserAccount {

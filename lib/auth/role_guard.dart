@@ -3,7 +3,7 @@ import 'package:inventaris_v_pbm/auth/auth_service.dart';
 import 'package:inventaris_v_pbm/auth/form_widgets.dart';
 
 /// Hak akses sebuah halaman.
-enum PageAccess { adminOnly, userOnly }
+enum PageAccess { adminOnly, staffOnly, userOnly }
 
 /// Hanya menampilkan [child] jika user yang login sesuai [access].
 class RoleGuard extends StatelessWidget {
@@ -27,11 +27,11 @@ class RoleGuard extends StatelessWidget {
       );
     }
 
-    // TODO: Aslab saat ini mengikuti hak akses user (userOnly).
-    // Hak akses khusus Aslab belum diimplementasikan.
     final allowed = access == PageAccess.adminOnly
         ? user.role.isAdmin
-        : !user.role.isAdmin;
+        : access == PageAccess.staffOnly
+            ? user.role.isStaff
+            : !user.role.isAdmin;
     if (allowed) return child;
 
     return _AccessDenied(

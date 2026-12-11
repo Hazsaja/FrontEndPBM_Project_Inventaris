@@ -19,6 +19,7 @@ class MyDrawer extends StatelessWidget {
     // Menu mengikuti role user yang sedang login.
     final user = AuthService.instance.currentUser;
     final isAdmin = user?.role.isAdmin ?? false;
+    final isStaff = user?.role.isStaff ?? false;
 
     return Drawer(
       backgroundColor: backgroundColor,
@@ -61,7 +62,7 @@ class MyDrawer extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        isAdmin ? 'Admin Panel' : 'Student Portal',
+                        isStaff ? 'Admin Panel' : 'Student Portal',
                         style: const TextStyle(
                           color: subtextColor,
                           fontSize: 12,
@@ -75,8 +76,8 @@ class MyDrawer extends StatelessWidget {
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-                children: isAdmin
-                    ? _adminNavItems(context, activeColor)
+                children: isStaff
+                    ? _adminNavItems(context, activeColor, isAdmin)
                     : _userNavItems(context, activeColor),
               ),
             ),
@@ -168,7 +169,11 @@ class MyDrawer extends StatelessWidget {
     );
   }
 
-  List<Widget> _adminNavItems(BuildContext context, Color activeColor) {
+  List<Widget> _adminNavItems(
+    BuildContext context,
+    Color activeColor,
+    bool isAdmin,
+  ) {
     return [
       _buildNavItem(
         context: context,
@@ -198,13 +203,14 @@ class MyDrawer extends StatelessWidget {
         route: 'lokasi.dart',
         activeColor: activeColor,
       ),
-      _buildNavItem(
-        context: context,
-        icon: Icons.people_outline,
-        label: 'Data User',
-        route: 'users.dart',
-        activeColor: activeColor,
-      ),
+      if (isAdmin)
+        _buildNavItem(
+          context: context,
+          icon: Icons.people_outline,
+          label: 'Data User',
+          route: 'users.dart',
+          activeColor: activeColor,
+        ),
       _buildNavItem(
         context: context,
         icon: Icons.assignment_turned_in_outlined,

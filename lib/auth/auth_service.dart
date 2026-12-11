@@ -3,7 +3,11 @@ import 'package:inventaris_v_pbm/models/user_account.dart';
 
 /// Halaman awal setelah login sesuai role akun.
 String homeRouteFor(UserRole role) {
-  return role.isAdmin ? 'main.dart' : 'dashboard_user.dart';
+  return role.isAdmin
+      ? 'main.dart'
+      : role.isStaff
+          ? 'main.dart'
+          : 'dashboard_user.dart';
 }
 
 /// Mengelola sesi login (sementara, di memori aplikasi).
@@ -24,10 +28,17 @@ class AuthService {
 
   UserAccount login(String email, String password) {
     final account = _repository.findByEmail(email);
-    if (account == null || !_repository.verifyPassword(account, password)) {
+    print('AUTH_LOGIN_EMAIL: $email');
+    if (account == null) {
+      print('AUTH_LOGIN_RESULT: no account for email');
+      throw const AppException('Email atau password salah.');
+    }
+    if (!_repository.verifyPassword(account, password)) {
+      print('AUTH_LOGIN_RESULT: wrong password for ${account.email}');
       throw const AppException('Email atau password salah.');
     }
     _currentUserId = account.id;
+    print('AUTH_LOGIN_OK: ${account.email} | role=${account.role} | home=${homeRouteFor(account.role)}');
     return account;
   }
 
