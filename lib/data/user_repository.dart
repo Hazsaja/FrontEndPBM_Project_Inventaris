@@ -170,5 +170,16 @@ class UserRepository {
       password: 'admin1234',
       role: UserRole.admin,
     );
+    create(
+      nama: 'Laboran (Asisten Laboratorium)',
+      npmNidn: '0000000002',
+      email: 'laboran@unsika.ac.id',
+      password: 'laboran1234',
+      role: UserRole.aslab,
+    );
+    print('SEED_COUNT: ${_users.length}');
+    for (final user in _users) {
+      print('SEED_USER: ${user.email} | ${user.npmNidn} | ${user.role}');
+    }
   }
 }
