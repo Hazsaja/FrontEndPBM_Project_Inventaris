@@ -53,6 +53,16 @@ class UserRepository {
     return null;
   }
 
+  /// Pencarian berdasarkan NPM / NIDN, disiapkan untuk backend berikutnya.
+  /// Saat ini belum dipakai oleh AuthService (login masih memakai email).
+  UserAccount? findByNpm(String npmNidn) {
+    final key = npmNidn.trim();
+    for (final user in _users) {
+      if (user.npmNidn == key) return user;
+    }
+    return null;
+  }
+
   bool verifyPassword(UserAccount account, String password) {
     return hashPassword(password, account.passwordSalt) == account.passwordHash;
   }
@@ -158,7 +168,7 @@ class UserRepository {
       npmNidn: '0000000001',
       email: 'admin@unsika.ac.id',
       password: 'admin1234',
-      role: UserRole.administrator,
+      role: UserRole.admin,
     );
   }
 }
