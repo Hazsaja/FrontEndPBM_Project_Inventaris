@@ -15,6 +15,7 @@ try {
         'db'     => 'simlab.db (SQLite)',
         'status' => 'koneksi database berhasil',
         'barang' => $jumlahBarang,
+        'catatan' => 'Selain login, semua endpoint data membutuhkan header Authorization: Bearer <token>.',
         'endpoints' => [
             'POST   /api/auth.php?action=login'            => 'Login, mengembalikan user + token',
             'GET    /api/auth.php?action=me'               => 'Data user dari token',

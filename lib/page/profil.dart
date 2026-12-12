@@ -285,6 +285,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   'Kelas',
                   TextFormField(
                     controller: _kelasController,
+                    enabled: _isMahasiswa,
                     cursorColor: _warnaUtama,
                     decoration: _dekorasi(hintText: 'TI-3A'),
                     validator: (value) => _isMahasiswa
@@ -297,6 +298,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   'Angkatan',
                   TextFormField(
                     controller: _angkatanController,
+                    enabled: _isMahasiswa,
                     keyboardType: TextInputType.number,
                     cursorColor: _warnaUtama,
                     decoration: _dekorasi(hintText: '2021'),
