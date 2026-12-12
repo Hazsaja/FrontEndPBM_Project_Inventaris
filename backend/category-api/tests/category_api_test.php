@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $public = $root . '/public';
-$sourceDatabasePath = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'simlab.db';
+$projectRoot = dirname(__DIR__, 3);
+$sourceDatabasePath = $projectRoot . DIRECTORY_SEPARATOR . 'api'
+    . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . 'simlab.db';
 $databasePath = sys_get_temp_dir() . DIRECTORY_SEPARATOR
     . 'simlab-category-test-' . bin2hex(random_bytes(5)) . '.sqlite';
 $sourceHash = hash_file('sha256', $sourceDatabasePath);
@@ -11,6 +13,11 @@ if ($sourceHash === false || !copy($sourceDatabasePath, $databasePath)) {
     fwrite(STDERR, "Database SIMLAB tidak dapat disalin untuk pengujian.\n");
     exit(1);
 }
+putenv('DB_PATH=' . $databasePath);
+require_once $projectRoot . DIRECTORY_SEPARATOR . 'api'
+    . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'database.php';
+require_once $root . DIRECTORY_SEPARATOR . 'config'
+    . DIRECTORY_SEPARATOR . 'database.php';
 
 $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
 if ($socket === false) {
@@ -23,12 +30,13 @@ $port = (int) substr(strrchr($address, ':'), 1);
 $baseUrl = "http://127.0.0.1:$port";
 $server = null;
 $serverPipes = [];
+$mainPdo = null;
 $passed = 0;
 
 function startServer(string $public, string $databasePath, int $port, &$pipes)
 {
     $environment = getenv();
-    $environment['CATEGORY_SQLITE_PATH'] = $databasePath;
+    $environment['DB_PATH'] = $databasePath;
     $descriptors = [
         0 => ['pipe', 'r'],
         1 => ['pipe', 'w'],
@@ -109,6 +117,11 @@ function check(bool $condition, string $label): void
 }
 
 try {
+    $mainPdo = Database::connect();
+    check($mainPdo === categoryDatabase()
+        && (int) $mainPdo->query('PRAGMA foreign_keys')->fetchColumn() === 1,
+        'backend utama dan API kategori memakai koneksi database uji yang sama');
+
     $server = startServer($public, $databasePath, $port, $serverPipes);
 
     [$status, $body] = requestApi($baseUrl, 'GET', '/api/categories');
@@ -218,6 +231,12 @@ try {
     $fixturePdo = null;
     if (is_resource($server)) {
         stopServer($server, $serverPipes);
+    }
+    $mainPdo = null;
+    if (class_exists(Database::class, false)) {
+        $connection = new ReflectionProperty(Database::class, 'pdo');
+        $connection->setAccessible(true);
+        $connection->setValue(null, null);
     }
     foreach ([$databasePath, $databasePath . '-shm', $databasePath . '-wal'] as $file) {
         if (is_file($file)) {
