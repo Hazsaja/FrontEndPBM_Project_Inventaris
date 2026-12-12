@@ -133,6 +133,12 @@ function handle_options(): void
 {
     if (api_method() === 'OPTIONS') {
         http_response_code(204);
+        // Preflight CORS harus memiliki header yang sama dengan json_out(),
+        // kalau tidak Chrome memblokir request POST/PUT sebelum dikirim.
+        header('Access-Control-Allow-Origin: *');
+        header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+        header('Access-Control-Allow-Headers: Content-Type, Authorization');
+        header('Access-Control-Max-Age: 86400');
         exit;
     }
 }
