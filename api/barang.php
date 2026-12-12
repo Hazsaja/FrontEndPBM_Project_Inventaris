@@ -10,6 +10,79 @@ declare(strict_types=1);
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/helpers.php';
 
+/** URL publik untuk file gambar yang disimpan di folder api/uploads. */
+function gambar_url(?string $nama): ?string
+{
+    if ($nama === null || $nama === '') {
+        return null;
+    }
+    if (preg_match('#^https?://#i', $nama) === 1) {
+        return $nama;
+    }
+
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost:8000');
+    $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/api/barang.php')), '/');
+
+    return ($https ? 'https' : 'http') . '://' . $host . $dir . '/uploads/' . rawurlencode($nama);
+}
+
+/**
+ * Simpan gambar dari base64 ke api/uploads dan kembalikan nama filenya.
+ * Mengembalikan '' bila tidak ada gambar baru dikirim.
+ */
+function simpan_gambar_barang(mixed $data, mixed $namaAsli): string
+{
+    if ($data === null || $data === '' || !is_string($data)) {
+        return '';
+    }
+
+    $bin = base64_decode($data, true);
+    if ($bin === false || $bin === '') {
+        json_error('Data gambar tidak valid.', 422);
+    }
+    if (strlen($bin) > 2 * 1024 * 1024) {
+        json_error('Ukuran gambar maksimal 2 MB.', 422);
+    }
+
+    $nama = is_string($namaAsli)
+        ? basename(str_replace('\\', '/', $namaAsli))
+        : 'gambar';
+    $nama = preg_replace('/[^A-Za-z0-9._-]/', '_', $nama) ?: 'gambar';
+    $ekstensi = strtolower(pathinfo($nama, PATHINFO_EXTENSION));
+    $diizinkan = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp'];
+
+    if (function_exists('finfo_open')) {
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime = $finfo === false ? '' : (string) finfo_buffer($finfo, $bin);
+        // finfo_close() deprecated sejak PHP 8.5; objek dibebaskan otomatis.
+        if ($mime !== '' && !in_array($mime, $diizinkan, true)) {
+            json_error('Format gambar harus PNG, JPG, atau WEBP.', 422);
+        }
+        if ($mime === '' && !isset($diizinkan[$ekstensi])) {
+            json_error('Format gambar harus PNG, JPG, atau WEBP.', 422);
+        }
+    } elseif (!isset($diizinkan[$ekstensi])) {
+        json_error('Format gambar harus PNG, JPG, atau WEBP.', 422);
+    }
+
+    if ($nama === '' || $nama === '.' || $nama === '..') {
+        $nama = 'gambar.' . ($ekstensi !== '' ? $ekstensi : 'png');
+    }
+
+    $namaFile = date('YmdHis') . '_' . random_int(100, 999) . '_' . $nama;
+    $folder = __DIR__ . '/uploads';
+    if (!is_dir($folder) && !mkdir($folder, 0755, true) && !is_dir($folder)) {
+        json_error('Gagal menyiapkan folder upload.', 500);
+    }
+    if (file_put_contents($folder . DIRECTORY_SEPARATOR . $namaFile, $bin, LOCK_EX) === false) {
+        json_error('Gagal menyimpan gambar.', 500);
+    }
+
+    return $namaFile;
+}
+
 function normalize_barang(array $row): array
 {
     $kondisi = (string) $row['kondisi'];
@@ -38,6 +111,8 @@ function normalize_barang(array $row): array
         'keterangan'    => (string) ($row['deskripsi'] ?? ''),
         'created_at'    => $row['created_at'] ?? null,
         'updated_at'    => $row['updated_at'] ?? null,
+        'gambar'        => (string) ($row['gambar'] ?? ''),
+        'gambar_url'    => gambar_url($row['gambar'] ?? null),
     ];
 }
 
@@ -92,6 +167,29 @@ function collect_barang_input(PDO $pdo, ?int $id = null): array
     $minimum    = int_field('stok_minimum', false, 1, 0);
     $keterangan = str_field('keterangan', 5000, false, '');
 
+    // Gambar: nama file lama dipertahankan bila tidak ada upload baru.
+    $gambar = '';
+    if ($id !== null) {
+        $stmtGambar = $pdo->prepare('SELECT gambar FROM items WHERE id = :id');
+        $stmtGambar->execute(['id' => $id]);
+        $gambar = (string) ($stmtGambar->fetchColumn() ?: '');
+    }
+    $gambarBody = body_value('gambar', null);
+    if ($gambarBody !== null && is_scalar($gambarBody)) {
+        $gambar = trim((string) $gambarBody);
+        $panjang = function_exists('mb_strlen') ? mb_strlen($gambar, 'UTF-8') : strlen($gambar);
+        if ($panjang > 255) {
+            json_error('Field gambar maksimal 255 karakter.', 422);
+        }
+    }
+    $gambarBaru = simpan_gambar_barang(
+        body_value('gambar_data', null),
+        body_value('gambar_nama', null)
+    );
+    if ($gambarBaru !== '') {
+        $gambar = $gambarBaru;
+    }
+
     // Cegah duplikat kode barang.
     if ($id === null) {
         $stmt = $pdo->prepare('SELECT id FROM items WHERE kode_barang = :kode');
@@ -115,6 +213,7 @@ function collect_barang_input(PDO $pdo, ?int $id = null): array
         'kondisi'      => $kondisi,
         'stok_minimum' => $minimum,
         'deskripsi'    => $keterangan,
+        'gambar'       => $gambar,
     ];
 }
 
@@ -178,6 +277,19 @@ try {
                 $where[] = 'i.id_lab = :lab_id';
                 $params['lab_id'] = (int) $_GET['lab_id'];
             }
+            if (isset($_GET['kondisi']) && $_GET['kondisi'] !== '') {
+                $kondisiFilter = strtolower(trim((string) $_GET['kondisi']));
+                $kondisiFilter = match ($kondisiFilter) {
+                    'bagus' => 'baik',
+                    'rusak' => 'rusak ringan',
+                    default => $kondisiFilter,
+                };
+                if (!in_array($kondisiFilter, ['baik', 'rusak ringan', 'rusak berat'], true)) {
+                    json_error('Filter kondisi tidak dikenal.', 422);
+                }
+                $where[] = 'i.kondisi = :kondisi';
+                $params['kondisi'] = $kondisiFilter;
+            }
             $q = trim((string) ($_GET['q'] ?? ''));
             if ($q !== '') {
                 $where[] = '(i.nama_barang LIKE :q1 OR i.kode_barang LIKE :q2)';
@@ -206,10 +318,10 @@ try {
             $stmt = $pdo->prepare(
                 'INSERT INTO items
                     (kode_barang, nama_barang, id_kategori, id_lokasi, id_lab,
-                     stok, satuan, kondisi, stok_minimum, deskripsi)
+                     stok, satuan, kondisi, stok_minimum, deskripsi, gambar)
                  VALUES
                     (:kode_barang, :nama_barang, :id_kategori, :id_lokasi, :id_lab,
-                     :stok, :satuan, :kondisi, :stok_minimum, :deskripsi)'
+                     :stok, :satuan, :kondisi, :stok_minimum, :deskripsi, :gambar)'
             );
             $stmt->execute($data);
             $id = (int) $pdo->lastInsertId();
@@ -234,7 +346,8 @@ try {
                     satuan       = :satuan,
                     kondisi      = :kondisi,
                     stok_minimum = :stok_minimum,
-                    deskripsi    = :deskripsi
+                    deskripsi    = :deskripsi,
+                    gambar       = :gambar
                  WHERE id = :id'
             );
             $stmt->execute($data);

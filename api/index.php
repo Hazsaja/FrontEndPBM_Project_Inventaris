@@ -27,11 +27,13 @@ try {
             'PUT    /api/users.php?id=1'                   => 'Ubah user (admin)',
             'PATCH  /api/users.php?action=reset-password&id=1' => 'Reset password user (admin)',
             'DELETE /api/users.php?id=1'                   => 'Hapus user (admin)',
-            'GET    /api/barang.php'                       => 'Daftar barang (filter: kategori_id, lokasi_id, lab_id, q)',
+            'GET    /api/barang.php'                       => 'Daftar barang (filter: kategori_id, lokasi_id, lab_id, kondisi, q)',
             'GET    /api/barang.php?id=1'                  => 'Detail barang + ketersediaan stok',
-            'POST   /api/barang.php'                       => 'Tambah barang',
+            'POST   /api/barang.php'                       => 'Tambah barang (opsional: gambar_data base64 + gambar_nama)',
             'PUT    /api/barang.php?id=1'                  => 'Ubah barang',
             'DELETE /api/barang.php?id=1'                  => 'Hapus barang',
+            'GET    /api/lokasi.php'                       => 'Master lokasi dari tabel locations',
+            'GET    /api/lab.php'                          => 'Master laboratorium dari tabel laboratorium',
         ],
     ]);
 } catch (Throwable $e) {

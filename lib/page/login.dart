@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:inventaris_v_pbm/auth/auth_service.dart';
 import 'package:inventaris_v_pbm/auth/form_widgets.dart';
 import 'package:inventaris_v_pbm/auth/validators.dart';
+import 'package:inventaris_v_pbm/data/barang_repository.dart';
 import 'package:inventaris_v_pbm/data/user_repository.dart';
 
 class LoginPage extends StatefulWidget {
@@ -36,6 +37,8 @@ class _LoginPageState extends State<LoginPage> {
         _emailController.text,
         _passwordController.text,
       );
+      // Token sudah tersedia; muat data barang/master dari database pusat.
+      await BarangRepository.instance.load();
       if (!mounted) return;
       Navigator.of(context).pushNamedAndRemoveUntil(
         homeRouteFor(account.role),
