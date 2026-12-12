@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 // === [TAMBAHAN] Import relatif komponen navbar & sidebar ===
+import '../data/barang_repository.dart';
 import '../data/lokasi_repository.dart';
 import '../model/lokasi_model.dart';
 import '../sidennavbar/customAppBar.dart';
 import '../sidennavbar/sidebar.dart';
-import 'barang.dart' show dataBarang;
 
 // === [HAPUS] Fungsi main() & MaterialApp duplikat dibuang dari file ini ===
 
@@ -39,8 +39,9 @@ class _LocationLabState extends State<LocationLab> {
 
     try {
       final list = await _repository.getAll();
+      final semuaBarang = BarangRepository.instance.semua;
       for (final lokasi in list) {
-        lokasi.jumlahBarang = dataBarang
+        lokasi.jumlahBarang = semuaBarang
             .where((barang) => barang.lokasi == lokasi.namaLokasi)
             .length;
       }
@@ -62,11 +63,11 @@ class _LocationLabState extends State<LocationLab> {
     if (_searchQuery.isEmpty) return _locations;
     return _locations.where((loc) {
       final nameMatch = loc.namaLokasi.toLowerCase().contains(
-        _searchQuery.toLowerCase(),
-      );
+            _searchQuery.toLowerCase(),
+          );
       final descMatch = loc.keterangan.toLowerCase().contains(
-        _searchQuery.toLowerCase(),
-      );
+            _searchQuery.toLowerCase(),
+          );
       return nameMatch || descMatch;
     }).toList();
   }
@@ -77,7 +78,8 @@ class _LocationLabState extends State<LocationLab> {
       await _repository.tambah(nama: nama, keterangan: keterangan);
       await _loadLocations();
       if (!mounted) return null;
-      _showSnackBar('Lokasi "${nama.trim()}" berhasil ditambahkan!', Colors.green);
+      _showSnackBar(
+          'Lokasi "${nama.trim()}" berhasil ditambahkan!', Colors.green);
       return null;
     } on LokasiException catch (e) {
       return e.message;
@@ -92,7 +94,6 @@ class _LocationLabState extends State<LocationLab> {
     String nama,
     String keterangan,
   ) async {
-    final namaLama = location.namaLokasi;
     final namaBaru = nama.trim();
     try {
       await _repository.ubah(
@@ -100,15 +101,6 @@ class _LocationLabState extends State<LocationLab> {
         nama: namaBaru,
         keterangan: keterangan,
       );
-
-      // Setara ON UPDATE CASCADE: ikut perbarui referensi di modul Barang.
-      if (namaBaru != namaLama) {
-        for (final barang in dataBarang) {
-          if (barang.lokasi == namaLama) {
-            barang.lokasi = namaBaru;
-          }
-        }
-      }
 
       await _loadLocations();
       if (!mounted) return null;
@@ -271,8 +263,7 @@ class _LocationLabState extends State<LocationLab> {
             ),
             actions: [
               TextButton(
-                onPressed:
-                    menyimpan ? null : () => Navigator.pop(ctx),
+                onPressed: menyimpan ? null : () => Navigator.pop(ctx),
                 child: const Text(
                   'Batal',
                   style: TextStyle(color: Colors.grey),
@@ -408,8 +399,7 @@ class _LocationLabState extends State<LocationLab> {
             ),
             actions: [
               TextButton(
-                onPressed:
-                    menyimpan ? null : () => Navigator.pop(ctx),
+                onPressed: menyimpan ? null : () => Navigator.pop(ctx),
                 child: const Text(
                   'Batal',
                   style: TextStyle(color: Colors.grey),
@@ -663,9 +653,8 @@ class _LocationLabState extends State<LocationLab> {
         return Flex(
           direction: isSmall ? Axis.vertical : Axis.horizontal,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: isSmall
-              ? CrossAxisAlignment.start
-              : CrossAxisAlignment.center,
+          crossAxisAlignment:
+              isSmall ? CrossAxisAlignment.start : CrossAxisAlignment.center,
           children: [
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,

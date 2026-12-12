@@ -32,7 +32,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       appBar: currentUserAppBar(),
       drawer: const MyDrawer(currentroute: 'main.dart'),
       body: ListenableBuilder(
-        listenable: _repo,
+        listenable: Listenable.merge([_repo, _barang]),
         builder: (context, _) {
           final semua = _repo.semua;
           List<Peminjaman> dengan(StatusPinjam s) =>
@@ -74,7 +74,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 duaKolom(
                   StatCard(
                       title: 'Total Barang',
-                      value: '${dataBarang.length}',
+                      value: _barang.semua.isEmpty && _barang.error != null
+                          ? '-'
+                          : '${_barang.total}',
                       icon: Icons.inventory_2_outlined,
                       color: const Color(0xFF3B82F6)),
                   StatCard(

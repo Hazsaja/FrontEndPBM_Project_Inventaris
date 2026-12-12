@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:inventaris_v_pbm/auth/form_widgets.dart';
 import 'package:inventaris_v_pbm/data/peminjaman_repository.dart';
-import 'package:inventaris_v_pbm/page/barang.dart'
-    show ItemBarang, dataBarang, daftarKategori, daftarLokasi;
+import 'package:inventaris_v_pbm/page/barang.dart';
+import 'package:inventaris_v_pbm/data/barang_repository.dart';
+import 'package:inventaris_v_pbm/model/barang_model.dart';
 import 'package:inventaris_v_pbm/sidennavbar/current_user_app_bar.dart';
 import 'package:inventaris_v_pbm/sidennavbar/sidebar.dart';
 import 'package:inventaris_v_pbm/widgets/peminjaman_widgets.dart';
@@ -51,6 +52,14 @@ class LaporanPage extends StatefulWidget {
 }
 
 class _LaporanPageState extends State<LaporanPage> {
+  final BarangRepository _barang = BarangRepository.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_barang.ensureLoaded);
+  }
+
   JenisLaporan _jenis = JenisLaporan.dataBarang;
   DateTime? _mulai;
   DateTime? _akhir;
@@ -72,7 +81,7 @@ class _LaporanPageState extends State<LaporanPage> {
   // Filter kategori/lokasi untuk data peminjaman dicocokkan lewat nama barang.
   bool _cocokNama(String nama) {
     if (_kategori == null && _lokasi == null) return true;
-    final b = dataBarang.where((x) => x.nama == nama);
+    final b = _barang.semua.where((x) => x.nama == nama);
     return b.isNotEmpty && _cocokBarang(b.first);
   }
 
@@ -84,7 +93,7 @@ class _LaporanPageState extends State<LaporanPage> {
           _jenis.judul,
           ['Kode', 'Nama Barang', 'Kategori', 'Lokasi', 'Stok', 'Kondisi'],
           [
-            for (final b in dataBarang.where(_cocokBarang))
+            for (final b in _barang.semua.where(_cocokBarang))
               [b.kode, b.nama, b.kategori, b.lokasi, '${b.stok}', b.kondisi],
           ],
         );
@@ -107,7 +116,14 @@ class _LaporanPageState extends State<LaporanPage> {
       case JenisLaporan.keluar:
         return _Hasil(
           _jenis.judul,
-          ['Tgl Pinjam', 'Barang', 'Jumlah', 'Peminjam', 'Batas Kembali', 'Status'],
+          [
+            'Tgl Pinjam',
+            'Barang',
+            'Jumlah',
+            'Peminjam',
+            'Batas Kembali',
+            'Status'
+          ],
           [
             for (final p in semua)
               if (p.status != StatusPinjam.menunggu &&
@@ -146,7 +162,8 @@ class _LaporanPageState extends State<LaporanPage> {
 
   bool _rentangValid() {
     if (_mulai != null && _akhir != null && _akhir!.isBefore(_mulai!)) {
-      tampilkanSnack(context, 'Tanggal akhir tidak boleh sebelum tanggal mulai');
+      tampilkanSnack(
+          context, 'Tanggal akhir tidak boleh sebelum tanggal mulai');
       return false;
     }
     return true;
@@ -168,7 +185,8 @@ class _LaporanPageState extends State<LaporanPage> {
     tampilkanSnack(context, 'CSV disalin. Tempel di Excel atau Google Sheets.');
   }
 
-  Future<void> _pilihTanggal(DateTime? awal, ValueChanged<DateTime> hasil) async {
+  Future<void> _pilihTanggal(
+      DateTime? awal, ValueChanged<DateTime> hasil) async {
     final d = await showDatePicker(
       context: context,
       initialDate: awal ?? DateTime.now(),
@@ -213,7 +231,8 @@ class _LaporanPageState extends State<LaporanPage> {
           decoration: inputDecoration(),
           items: [
             DropdownMenuItem<String?>(value: null, child: Text(semuaLabel)),
-            for (final o in opsi) DropdownMenuItem<String?>(value: o, child: Text(o)),
+            for (final o in opsi)
+              DropdownMenuItem<String?>(value: o, child: Text(o)),
           ],
           onChanged: (v) => setState(() => onChanged(v)),
         ),
@@ -235,7 +254,8 @@ class _LaporanPageState extends State<LaporanPage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: aktif ? kBiruTua : kBorder, width: aktif ? 2 : 1),
+          border: Border.all(
+              color: aktif ? kBiruTua : kBorder, width: aktif ? 2 : 1),
         ),
         child: Row(
           children: [
@@ -250,7 +270,8 @@ class _LaporanPageState extends State<LaporanPage> {
                       style: const TextStyle(
                           fontWeight: FontWeight.w600, color: kTextDark)),
                   Text(j.deskripsi,
-                      style: const TextStyle(fontSize: 12.5, color: kTextMuted)),
+                      style:
+                          const TextStyle(fontSize: 12.5, color: kTextMuted)),
                 ],
               ),
             ),
@@ -297,7 +318,8 @@ class _LaporanPageState extends State<LaporanPage> {
                   for (final r in h.baris)
                     DataRow(cells: [
                       for (final c in r)
-                        DataCell(Text(c, style: const TextStyle(fontSize: 12.5))),
+                        DataCell(
+                            Text(c, style: const TextStyle(fontSize: 12.5))),
                     ]),
                 ],
               ),
@@ -313,13 +335,30 @@ class _LaporanPageState extends State<LaporanPage> {
       backgroundColor: kLatar,
       appBar: currentUserAppBar(),
       drawer: const MyDrawer(currentroute: 'laporan.dart'),
-      body: ListView(
+       body: ListenableBuilder(
+        listenable: _barang,
+        builder: (context, _) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
           const JudulHalaman(
             judul: 'Laporan Inventaris',
             subjudul: 'Buat dan kelola laporan inventaris laboratorium',
           ),
+          if (_barang.error != null && _barang.semua.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(_barang.error!,
+                        style: const TextStyle(color: kTextMuted)),
+                  ),
+                  TextButton(
+                      onPressed: _barang.fetch,
+                      child: const Text('Coba lagi')),
+                ],
+              ),
+            ),
           for (final j in JenisLaporan.values) _kartuJenis(j),
           const JudulBagian('Filter Laporan'),
           duaKolom(
@@ -327,17 +366,19 @@ class _LaporanPageState extends State<LaporanPage> {
             _tanggal('Tanggal Akhir', _akhir, (d) => _akhir = d),
           ),
           const SizedBox(height: 12),
-          _dropdown('Kategori Barang', 'Semua Kategori', daftarKategori,
+          _dropdown('Kategori Barang', 'Semua Kategori', _barang.namaKategori,
               _kategori, (v) => _kategori = v),
           const SizedBox(height: 12),
-          _dropdown('Lokasi Penyimpanan', 'Semua Lokasi', daftarLokasi,
-              _lokasi, (v) => _lokasi = v),
+          _dropdown('Lokasi Penyimpanan', 'Semua Lokasi', _barang.namaLokasi,
+              (v) => _lokasi = v),
           const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
                   child: AksiTombol(
-                      label: 'Preview Laporan', utama: true, onPressed: _preview)),
+                      label: 'Preview Laporan',
+                      utama: true,
+                      onPressed: _preview)),
               const SizedBox(width: 8),
               Expanded(
                   child: AksiTombol(
