@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../auth/auth_service.dart';
 import '../sidennavbar/customAppBar.dart';
 import 'barang.dart';
 
@@ -135,6 +136,7 @@ class MyDrawerMahasiswa extends StatelessWidget {
                   ),
                 ),
                 onTap: () {
+                  AuthService.instance.logout();
                   Navigator.of(context).pushReplacementNamed('login.dart');
                 },
               ),

@@ -7,7 +7,25 @@ import 'package:inventaris_v_pbm/models/user_account.dart';
 import 'package:inventaris_v_pbm/sidennavbar/current_user_app_bar.dart';
 import 'package:inventaris_v_pbm/sidennavbar/sidebar.dart';
 
-/// Halaman Profil untuk Administrator (profil_admin.dart) dan user biasa
+const Color _warnaLatar = Color(0xFFF1F5F9);
+const Color _warnaUtama = Color(0xFF1E3A8A);
+
+InputDecoration _dekorasi({
+  String? hintText,
+  Widget? suffixIcon,
+  bool readOnly = false,
+}) {
+  return inputDecoration(
+    hintText: hintText,
+    suffixIcon: suffixIcon,
+    readOnly: readOnly,
+  ).copyWith(
+    focusColor: _warnaUtama,
+    hoverColor: _warnaUtama,
+  );
+}
+
+/// Halaman Profil untuk Admin / Kepala Lab (profil_admin.dart) dan user biasa
 /// (profil_user.dart). Selalu menampilkan data user yang sedang login.
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key, required this.currentRoute});
@@ -35,6 +53,8 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _obscureOld = true;
   bool _obscureNew = true;
   bool _obscureConfirm = true;
+  bool _savingProfile = false;
+  bool _savingPassword = false;
 
   @override
   void initState() {
@@ -68,10 +88,15 @@ class _ProfilePageState extends State<ProfilePage> {
       AuthService.instance.currentUser?.role == UserRole.mahasiswa;
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: _warnaUtama,
+      ),
+    );
   }
 
-  void _saveProfile() {
+  Future<void> _saveProfile() async {
     if (!_profileFormKey.currentState!.validate()) return;
 
     final user = AuthService.instance.currentUser;
@@ -80,39 +105,51 @@ class _ProfilePageState extends State<ProfilePage> {
       return;
     }
 
+    setState(() => _savingProfile = true);
     try {
       // NPM/NIDN dan password sengaja tidak ikut diubah di sini.
-      UserRepository.instance.save(
-        user.copyWith(
-          nama: _namaController.text.trim(),
-          email: _emailController.text.trim(),
-          noHp: _noHpController.text.trim(),
-          kelas: _kelasController.text.trim(),
-          angkatan: _angkatanController.text.trim(),
-        ),
+      await AuthService.instance.updateProfile(
+        nama: _namaController.text,
+        email: _emailController.text,
+        noHp: _noHpController.text,
+        kelas: _kelasController.text,
+        angkatan: _angkatanController.text,
       );
+      if (!mounted) return;
       setState(() {});
       _showMessage('Profil berhasil disimpan.');
     } on AppException catch (e) {
+      if (!mounted) return;
       _showMessage(e.message);
+    } finally {
+      if (mounted) {
+        setState(() => _savingProfile = false);
+      }
     }
   }
 
-  void _updatePassword() {
+  Future<void> _updatePassword() async {
     if (!_passwordFormKey.currentState!.validate()) return;
 
+    setState(() => _savingPassword = true);
     try {
-      AuthService.instance.changePassword(
+      await AuthService.instance.changePassword(
         oldPassword: _oldPasswordController.text,
         newPassword: _newPasswordController.text,
       );
+      if (!mounted) return;
       _oldPasswordController.clear();
       _newPasswordController.clear();
       _confirmPasswordController.clear();
       setState(() {});
       _showMessage('Password berhasil diubah.');
     } on AppException catch (e) {
+      if (!mounted) return;
       _showMessage(e.message);
+    } finally {
+      if (mounted) {
+        setState(() => _savingPassword = false);
+      }
     }
   }
 
@@ -120,41 +157,58 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     final user = AuthService.instance.currentUser;
     if (user == null) {
-      return const Scaffold(
-        body: Center(child: Text('Sesi tidak ditemukan. Silakan login ulang.')),
+      return Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: _warnaUtama,
+            primary: _warnaUtama,
+          ),
+        ),
+        child: const Scaffold(
+          body: Center(child: Text('Sesi tidak ditemukan. Silakan login ulang.')),
+        ),
       );
     }
 
-    return Scaffold(
-      appBar: currentUserAppBar(),
+    return Theme(
+      data: Theme.of(context).copyWith(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: _warnaUtama,
+          primary: _warnaUtama,
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: _warnaLatar,
+        appBar: currentUserAppBar(),
       drawer: MyDrawer(currentroute: widget.currentRoute),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         children: [
           Row(
             children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Profil',
-                      style: TextStyle(
-                        color: kTextDark,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      'Kelola informasi profil Anda',
-                      style: TextStyle(color: kTextMuted, fontSize: 13),
-                    ),
-                  ],
+              Expanded(
+                child: _JudulHalaman(
+                  judul: 'Profil',
+                  subjudul: 'Kelola informasi profil Anda',
                 ),
               ),
-              FilledButton(
-                onPressed: _saveProfile,
-                child: const Text('Simpan Profil'),
+              ElevatedButton(
+                onPressed: _savingProfile ? null : _saveProfile,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _warnaUtama,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 48),
+                ),
+                child: _savingProfile
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Simpan Profil'),
               ),
             ],
           ),
@@ -164,7 +218,7 @@ class _ProfilePageState extends State<ProfilePage> {
               children: [
                 CircleAvatar(
                   radius: 44,
-                  backgroundColor: kPrimaryBlue,
+                  backgroundColor: _warnaUtama,
                   child: Text(
                     user.initials,
                     style: const TextStyle(
@@ -180,13 +234,10 @@ class _ProfilePageState extends State<ProfilePage> {
                   style: const TextStyle(
                     color: kTextDark,
                     fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                Text(
-                  user.role.label,
-                  style: const TextStyle(color: kTextMuted, fontSize: 13),
-                ),
+                _StatusBadge(role: user.role),
               ],
             ),
           ),
@@ -201,7 +252,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   'Nama Lengkap',
                   TextFormField(
                     controller: _namaController,
-                    decoration: inputDecoration(hintText: 'Nama lengkap'),
+                    cursorColor: _warnaUtama,
+                    decoration: _dekorasi(hintText: 'Nama lengkap'),
                     validator: (value) =>
                         Validators.requiredField(value, 'Nama lengkap'),
                   ),
@@ -212,7 +264,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   TextFormField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: inputDecoration(hintText: 'email@unsika.ac.id'),
+                    cursorColor: _warnaUtama,
+                    decoration: _dekorasi(hintText: 'email@unsika.ac.id'),
                     validator: Validators.email,
                   ),
                 ),
@@ -222,7 +275,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   TextFormField(
                     controller: _noHpController,
                     keyboardType: TextInputType.phone,
-                    decoration: inputDecoration(hintText: '081234567890'),
+                    cursorColor: _warnaUtama,
+                    decoration: _dekorasi(hintText: '081234567890'),
                     validator: Validators.phone,
                   ),
                 ),
@@ -231,7 +285,9 @@ class _ProfilePageState extends State<ProfilePage> {
                   'Kelas',
                   TextFormField(
                     controller: _kelasController,
-                    decoration: inputDecoration(hintText: 'TI-3A'),
+                    enabled: _isMahasiswa,
+                    cursorColor: _warnaUtama,
+                    decoration: _dekorasi(hintText: 'TI-3A'),
                     validator: (value) => _isMahasiswa
                         ? Validators.requiredField(value, 'Kelas')
                         : null,
@@ -242,8 +298,10 @@ class _ProfilePageState extends State<ProfilePage> {
                   'Angkatan',
                   TextFormField(
                     controller: _angkatanController,
+                    enabled: _isMahasiswa,
                     keyboardType: TextInputType.number,
-                    decoration: inputDecoration(hintText: '2021'),
+                    cursorColor: _warnaUtama,
+                    decoration: _dekorasi(hintText: '2021'),
                     validator: (value) {
                       if (_isMahasiswa) {
                         final requiredError =
@@ -260,7 +318,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   TextFormField(
                     controller: _npmController,
                     readOnly: true,
-                    decoration: inputDecoration(readOnly: true),
+                    cursorColor: _warnaUtama,
+                    decoration: _dekorasi(readOnly: true),
                   ),
                 ),
               ],
@@ -287,7 +346,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   TextFormField(
                     controller: _oldPasswordController,
                     obscureText: _obscureOld,
-                    decoration: inputDecoration(
+                    cursorColor: _warnaUtama,
+                    decoration: _dekorasi(
                       suffixIcon: _visibilityToggle(
                         _obscureOld,
                         () => setState(() => _obscureOld = !_obscureOld),
@@ -303,7 +363,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   TextFormField(
                     controller: _newPasswordController,
                     obscureText: _obscureNew,
-                    decoration: inputDecoration(
+                    cursorColor: _warnaUtama,
+                    decoration: _dekorasi(
                       hintText: 'Minimal 8 karakter',
                       suffixIcon: _visibilityToggle(
                         _obscureNew,
@@ -326,7 +387,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   TextFormField(
                     controller: _confirmPasswordController,
                     obscureText: _obscureConfirm,
-                    decoration: inputDecoration(
+                    cursorColor: _warnaUtama,
+                    decoration: _dekorasi(
                       suffixIcon: _visibilityToggle(
                         _obscureConfirm,
                         () => setState(() => _obscureConfirm = !_obscureConfirm),
@@ -346,9 +408,23 @@ class _ProfilePageState extends State<ProfilePage> {
                 const SizedBox(height: 20),
                 SizedBox(
                   height: 48,
-                  child: FilledButton(
-                    onPressed: _updatePassword,
-                    child: const Text('Update Password'),
+                  child: ElevatedButton(
+                    onPressed: _savingPassword ? null : _updatePassword,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _warnaUtama,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 48),
+                    ),
+                    child: _savingPassword
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('Update Password'),
                   ),
                 ),
               ],
@@ -356,6 +432,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           const SizedBox(height: 24),
         ],
+      ),
       ),
     );
   }
@@ -368,6 +445,68 @@ class _ProfilePageState extends State<ProfilePage> {
         color: kTextMuted,
       ),
       onPressed: onPressed,
+    );
+  }
+}
+
+class _JudulHalaman extends StatelessWidget {
+  const _JudulHalaman({required this.judul, required this.subjudul});
+
+  final String judul;
+  final String subjudul;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            judul,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: kTextDark,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subjudul,
+            style: const TextStyle(fontSize: 13, color: kTextMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.role});
+
+  final UserRole role;
+
+  @override
+  Widget build(BuildContext context) {
+    final (background, foreground) = switch (role) {
+      UserRole.mahasiswa => (const Color(0xFFDBEAFE), const Color(0xFF1D4ED8)),
+      UserRole.aslab => (const Color(0xFFFEF3C7), const Color(0xFFB45309)),
+      _ => (kBorder, kTextDark),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        role.label,
+        style: TextStyle(
+          color: foreground,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }

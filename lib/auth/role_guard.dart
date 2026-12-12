@@ -27,6 +27,8 @@ class RoleGuard extends StatelessWidget {
       );
     }
 
+    // TODO: Aslab saat ini mengikuti hak akses user (userOnly).
+    // Hak akses khusus Aslab belum diimplementasikan.
     final allowed = access == PageAccess.adminOnly
         ? user.role.isAdmin
         : !user.role.isAdmin;

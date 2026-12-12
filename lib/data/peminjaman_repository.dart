@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:inventaris_v_pbm/auth/auth_service.dart';
-import 'package:inventaris_v_pbm/data/user_repository.dart';
 
 /// Status dibuat terpisah agar "permintaan baru" dan "pengajuan pengembalian"
 /// tidak tercampur (di versi PHP keduanya memakai nilai `pending`).
@@ -229,11 +228,9 @@ class PeminjamanRepository extends ChangeNotifier {
     final now = DateTime.now();
     DateTime hari(int offset) =>
         DateTime(now.year, now.month, now.day).add(Duration(days: offset));
-    final halvina =
-        UserRepository.instance.findByEmail('2410631170071@unsika.ac.id');
-    final uid = halvina?.id ?? 'demo';
-    final nama = halvina?.nama ?? 'Halvina Farras Savitri';
-    final npm = halvina?.npmNidn ?? '2410631170071';
+    const uid = 'demo';
+    const nama = 'Halvina Farras Savitri';
+    const npm = '2410631170071';
 
     void tambah(
         String userId,

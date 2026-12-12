@@ -8,8 +8,8 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   const CustomAppBar({
     super.key,
-    this.userName = 'Administrator',
-    this.userRole = 'Administrator',
+    this.userName = 'Admin Laboratorium',
+    this.userRole = 'Admin / Kepala Lab',
     this.userInitials = 'AD',
     this.onMenuPressed,
   });
