@@ -332,68 +332,68 @@ class _LaporanPageState extends State<LaporanPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kLatar,
-      appBar: currentUserAppBar(),
-      drawer: const MyDrawer(currentroute: 'laporan.dart'),
-       body: ListenableBuilder(
-        listenable: _barang,
-        builder: (context, _) => ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const JudulHalaman(
-            judul: 'Laporan Inventaris',
-            subjudul: 'Buat dan kelola laporan inventaris laboratorium',
-          ),
-          if (_barang.error != null && _barang.semua.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Row(
+        backgroundColor: kLatar,
+        appBar: currentUserAppBar(),
+        drawer: const MyDrawer(currentroute: 'laporan.dart'),
+        body: ListenableBuilder(
+          listenable: _barang,
+          builder: (context, _) => ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              const JudulHalaman(
+                judul: 'Laporan Inventaris',
+                subjudul: 'Buat dan kelola laporan inventaris laboratorium',
+              ),
+              if (_barang.error != null && _barang.semua.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(_barang.error!,
+                            style: const TextStyle(color: kTextMuted)),
+                      ),
+                      TextButton(
+                          onPressed: _barang.fetch,
+                          child: const Text('Coba lagi')),
+                    ],
+                  ),
+                ),
+              for (final j in JenisLaporan.values) _kartuJenis(j),
+              const JudulBagian('Filter Laporan'),
+              duaKolom(
+                _tanggal('Tanggal Mulai', _mulai, (d) => _mulai = d),
+                _tanggal('Tanggal Akhir', _akhir, (d) => _akhir = d),
+              ),
+              const SizedBox(height: 12),
+              _dropdown('Kategori Barang', 'Semua Kategori',
+                  _barang.namaKategori, _kategori, (v) => _kategori = v),
+              const SizedBox(height: 12),
+              _dropdown('Lokasi Penyimpanan', 'Semua Lokasi',
+                  _barang.namaLokasi, (v) => _lokasi = v),
+              const SizedBox(height: 16),
+              Row(
                 children: [
                   Expanded(
-                    child: Text(_barang.error!,
-                        style: const TextStyle(color: kTextMuted)),
-                  ),
-                  TextButton(
-                      onPressed: _barang.fetch,
-                      child: const Text('Coba lagi')),
+                      child: AksiTombol(
+                          label: 'Preview Laporan',
+                          utama: true,
+                          onPressed: _preview)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: AksiTombol(
+                          label: 'Salin CSV (Excel)', onPressed: _salinCsv)),
                 ],
               ),
-            ),
-          for (final j in JenisLaporan.values) _kartuJenis(j),
-          const JudulBagian('Filter Laporan'),
-          duaKolom(
-            _tanggal('Tanggal Mulai', _mulai, (d) => _mulai = d),
-            _tanggal('Tanggal Akhir', _akhir, (d) => _akhir = d),
-          ),
-          const SizedBox(height: 12),
-          _dropdown('Kategori Barang', 'Semua Kategori', _barang.namaKategori,
-              _kategori, (v) => _kategori = v),
-          const SizedBox(height: 12),
-          _dropdown('Lokasi Penyimpanan', 'Semua Lokasi', _barang.namaLokasi,
-              (v) => _lokasi = v),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                  child: AksiTombol(
-                      label: 'Preview Laporan',
-                      utama: true,
-                      onPressed: _preview)),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: AksiTombol(
-                      label: 'Salin CSV (Excel)', onPressed: _salinCsv)),
+              const JudulBagian('Preview Laporan'),
+              if (_hasil == null)
+                const KosongState(
+                    'Pilih jenis laporan dan filter, lalu tekan Preview Laporan.',
+                    icon: Icons.description_outlined)
+              else
+                _tabel(_hasil!),
             ],
           ),
-          const JudulBagian('Preview Laporan'),
-          if (_hasil == null)
-            const KosongState(
-                'Pilih jenis laporan dan filter, lalu tekan Preview Laporan.',
-                icon: Icons.description_outlined)
-          else
-            _tabel(_hasil!),
-        ],
-      ),
-    );
+        ));
   }
 }
