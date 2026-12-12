@@ -168,6 +168,10 @@ try {
     }
     error_log('[category-api] Database error: ' . $exception->getMessage());
     fail(500, 'database_error', 'Terjadi kesalahan pada database.');
+} catch (CategoryNameConflictException $exception) {
+    fail(409, 'category_duplicate', $exception->getMessage(), [
+        'nama_kategori' => $exception->getMessage(),
+    ]);
 } catch (Throwable $exception) {
     error_log('[category-api] Unexpected error: ' . $exception->getMessage());
     fail(500, 'server_error', 'Terjadi kesalahan pada server.');

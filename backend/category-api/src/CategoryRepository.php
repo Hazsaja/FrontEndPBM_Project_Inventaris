@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
 
+final class CategoryNameConflictException extends RuntimeException
+{
+}
+
 final class CategoryRepository
 {
     public function __construct(private PDO $pdo)
@@ -11,7 +15,11 @@ final class CategoryRepository
     public function all(): array
     {
         return $this->pdo
-            ->query('SELECT id, nama_kategori, deskripsi, created_at FROM kategori ORDER BY nama_kategori')
+            ->query(
+                'SELECT id, nama AS nama_kategori, deskripsi, created_at
+                 FROM categories
+                 ORDER BY nama COLLATE NOCASE'
+            )
             ->fetchAll();
     }
 
@@ -19,7 +27,9 @@ final class CategoryRepository
     public function find(int $id): ?array
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, nama_kategori, deskripsi, created_at FROM kategori WHERE id = :id'
+            'SELECT id, nama AS nama_kategori, deskripsi, created_at
+             FROM categories
+             WHERE id = :id'
         );
         $statement->execute([':id' => $id]);
         $category = $statement->fetch();
@@ -30,14 +40,24 @@ final class CategoryRepository
     /** @return array<string, mixed> */
     public function create(string $name, ?string $description): array
     {
+        // The central schema has no unique index on categories.nama. Keep
+        // case-insensitive uniqueness in the same atomic INSERT statement.
         $statement = $this->pdo->prepare(
-            'INSERT INTO kategori (nama_kategori, deskripsi)
-             VALUES (:nama_kategori, :deskripsi)'
+            'INSERT INTO categories (nama, deskripsi)
+             SELECT :nama, :deskripsi
+             WHERE NOT EXISTS (
+                 SELECT 1 FROM categories
+                 WHERE nama = :existing_name COLLATE NOCASE
+             )'
         );
         $statement->execute([
-            ':nama_kategori' => $name,
+            ':nama' => $name,
             ':deskripsi' => $description,
+            ':existing_name' => $name,
         ]);
+        if ($statement->rowCount() === 0) {
+            throw new CategoryNameConflictException('Nama kategori sudah digunakan.');
+        }
 
         return $this->find((int) $this->pdo->lastInsertId())
             ?? throw new RuntimeException('Kategori yang baru dibuat tidak ditemukan.');
@@ -51,15 +71,32 @@ final class CategoryRepository
         }
 
         $statement = $this->pdo->prepare(
-            'UPDATE kategori
-             SET nama_kategori = :nama_kategori, deskripsi = :deskripsi
-             WHERE id = :id'
+            'UPDATE categories
+             SET nama = :nama, deskripsi = :deskripsi
+             WHERE id = :id
+               AND NOT EXISTS (
+                   SELECT 1 FROM categories
+                   WHERE nama = :existing_name COLLATE NOCASE
+                     AND id <> :other_id
+               )'
         );
         $statement->execute([
-            ':nama_kategori' => $name,
+            ':nama' => $name,
             ':deskripsi' => $description,
             ':id' => $id,
+            ':existing_name' => $name,
+            ':other_id' => $id,
         ]);
+        if ($statement->rowCount() === 0) {
+            $duplicate = $this->pdo->prepare(
+                'SELECT 1 FROM categories
+                 WHERE nama = :nama COLLATE NOCASE AND id <> :id'
+            );
+            $duplicate->execute([':nama' => $name, ':id' => $id]);
+            if ($duplicate->fetchColumn() !== false) {
+                throw new CategoryNameConflictException('Nama kategori sudah digunakan.');
+            }
+        }
 
         return $this->find($id);
     }
@@ -73,33 +110,19 @@ final class CategoryRepository
             return null;
         }
 
-        // This module does not create or own a barang table. If a future
-        // shared backend schema adds one, protect referenced categories.
-        $tableExists = $this->pdo->query(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'barang'"
-        )->fetchColumn();
-        if ($tableExists !== false) {
-            $columns = $this->pdo->query('PRAGMA table_info(barang)')->fetchAll();
-            $hasCategoryId = false;
-            foreach ($columns as $column) {
-                if ($column['name'] === 'kategori_id') {
-                    $hasCategoryId = true;
-                    break;
-                }
-            }
-            if ($hasCategoryId) {
-                $usage = $this->pdo->prepare(
-                    'SELECT COUNT(*) FROM barang WHERE kategori_id = :id'
-                );
-                $usage->execute([':id' => $id]);
-                if ((int) $usage->fetchColumn() > 0) {
-                    return 'Kategori masih digunakan oleh data barang.';
-                }
-            }
+        // Atomic usage guard is required because the schema's FK uses SET NULL.
+        // A normal DELETE would silently detach items from their category.
+        $statement = $this->pdo->prepare(
+            'DELETE FROM categories
+             WHERE id = :id
+               AND NOT EXISTS (
+                   SELECT 1 FROM items WHERE id_kategori = :used_id
+               )'
+        );
+        $statement->execute([':id' => $id, ':used_id' => $id]);
+        if ($statement->rowCount() === 0) {
+            return 'Kategori masih digunakan oleh data barang.';
         }
-
-        $statement = $this->pdo->prepare('DELETE FROM kategori WHERE id = :id');
-        $statement->execute([':id' => $id]);
 
         return 'deleted';
     }

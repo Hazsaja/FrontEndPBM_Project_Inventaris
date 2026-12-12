@@ -3,8 +3,14 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $public = $root . '/public';
+$sourceDatabasePath = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'simlab.db';
 $databasePath = sys_get_temp_dir() . DIRECTORY_SEPARATOR
     . 'simlab-category-test-' . bin2hex(random_bytes(5)) . '.sqlite';
+$sourceHash = hash_file('sha256', $sourceDatabasePath);
+if ($sourceHash === false || !copy($sourceDatabasePath, $databasePath)) {
+    fwrite(STDERR, "Database SIMLAB tidak dapat disalin untuk pengujian.\n");
+    exit(1);
+}
 
 $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
 if ($socket === false) {
@@ -107,7 +113,27 @@ try {
 
     [$status, $body] = requestApi($baseUrl, 'GET', '/api/categories');
     check($status === 200 && is_array($body['data'] ?? null)
-        && count($body['data']) >= 5, 'menampilkan kategori seed dari SQLite');
+        && count($body['data']) >= 4
+        && ($body['data'][0]['nama_kategori'] ?? '') !== '',
+        'menampilkan kategori yang sudah ada di database pusat');
+    $existingCategoryName = $body['data'][0]['nama_kategori'];
+
+    $fixturePdo = new PDO('sqlite:' . $databasePath, null, null, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY,
+    ]);
+    $usedCategoryId = (int) $fixturePdo->query(
+        'SELECT id FROM categories
+         WHERE id IN (SELECT id_kategori FROM items WHERE id_kategori IS NOT NULL)
+         ORDER BY id LIMIT 1'
+    )->fetchColumn();
+    check($usedCategoryId > 0, 'fixture memiliki kategori yang digunakan oleh items');
+    [$status] = requestApi($baseUrl, 'DELETE', "/api/categories/$usedCategoryId");
+    check($status === 409, 'menolak penghapusan kategori yang dipakai items');
+    [$status, $body] = requestApi($baseUrl, 'GET', "/api/categories/$usedCategoryId");
+    check($status === 200 && (int) ($body['data']['id'] ?? 0) === $usedCategoryId,
+        'kategori yang dipakai items tetap tersedia');
+    $fixturePdo = null;
 
     [$status, $body] = requestApi($baseUrl, 'POST', '/api/categories', [
         'nama_kategori' => 'Kategori Test Persisten',
@@ -115,6 +141,14 @@ try {
     ]);
     $createdId = (int) ($body['data']['id'] ?? 0);
     check($status === 201 && $createdId > 0, 'menambah kategori');
+
+    [$status] = requestApi(
+        $baseUrl,
+        'PUT',
+        "/api/categories/$createdId",
+        ['nama_kategori' => $existingCategoryName]
+    );
+    check($status === 409, 'menolak nama duplikat saat mengedit kategori');
 
     [$status] = requestApi($baseUrl, 'POST', '/api/categories', [
         'nama_kategori' => '   ',
@@ -174,11 +208,14 @@ try {
     [$status] = requestApi($baseUrl, 'GET', "/api/categories/$createdId");
     check($status === 404, 'kategori terhapus tidak lagi ditemukan');
 
+    check(hash_file('sha256', $sourceDatabasePath) === $sourceHash,
+        'database pusat asli tidak berubah selama pengujian');
     echo "\nLULUS: $passed pemeriksaan endpoint kategori.\n";
 } catch (Throwable $error) {
     fwrite(STDERR, $error->getMessage() . "\n");
     $exitCode = 1;
 } finally {
+    $fixturePdo = null;
     if (is_resource($server)) {
         stopServer($server, $serverPipes);
     }

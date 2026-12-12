@@ -1,29 +1,30 @@
 # Backend Kategori Barang SIMLAB
 
-Backend PHP native khusus CRUD Kategori Barang. Backend memakai PDO SQLite;
-file database persisten dibuat di `storage/categories.sqlite` saat API pertama
-kali dijalankan. Atur `CATEGORY_SQLITE_PATH` untuk lokasi lain. Database lokal
-Flutter `inventaris_lab.db` tidak dipakai atau diubah oleh API ini.
+Backend PHP native CRUD Kategori Barang memakai PDO SQLite dan database pusat
+proyek di `simlab.db`. Path default dihitung dari root project; untuk pengujian
+terisolasi, `CATEGORY_SQLITE_PATH` dapat menunjuk ke salinan database. API tidak
+membuat database/tabel atau melakukan seed kategori.
 
 ## Struktur
 
 ```text
 backend/category-api/
-  config/database.php          # PDO SQLite, tabel kategori, seed awal
+  config/database.php          # PDO SQLite ke database pusat + validasi schema
   public/
     index.php                  # router HTTP dan format JSON
     .htaccess                  # routing untuk Apache/mod_rewrite
   src/CategoryRepository.php   # prepared statements dan CRUD kategori
-  storage/                     # SQLite runtime (diabaikan Git)
+  storage/                     # Tidak digunakan sebagai database API
   tests/category_api_test.php  # uji integrasi HTTP
 ```
 
-Tabel `kategori` mempertahankan kolom project: `id`, `nama_kategori`,
-`deskripsi`, `created_at`. Tidak dibuat tabel barang atau modul aplikasi lain.
-Lima kategori seed berasal dari data awal yang sudah ada di `AppDatabase` dan
-dump proyek. Seed hanya dijalankan ketika tabel dibuat pertama kali, sehingga
-API tidak menimpa perubahan pengguna dan kategori awal yang kemudian dihapus
-tidak dibuat ulang pada request berikutnya.
+API memakai tabel pusat `categories` dengan kolom `id`, `nama`, `deskripsi`,
+`created_at`. Repository memetakan kolom `nama` ke properti JSON
+`nama_kategori` agar kontrak Flutter tetap kompatibel. Tabel `items` memakai
+`id_kategori` sebagai relasi ke kategori. Foreign keys SQLite diaktifkan dan
+diverifikasi pada setiap koneksi API. Penghapusan kategori yang masih dipakai
+`items` ditolak; perlindungan dilakukan eksplisit karena FK pusat menggunakan
+`ON DELETE SET NULL`.
 
 ## Menjalankan lokal
 
@@ -77,13 +78,7 @@ CRUD. Form barang mengambil pilihan kategori dari service yang sama dan
 menyimpan `kategoriId` serta label kategori pada model barang. Kategori yang
 terhapus/tidak cocok tidak dipilih otomatis saat mengedit barang lama.
 
-CRUD Data Barang sendiri masih berupa data in-memory, sesuai batas tugas.
-Karena backend ini sengaja tidak membuat/mengubah tabel barang, pemeriksaan
-penggunaan kategori di server belum dapat mencakup barang dari perangkat lain.
-Halaman mencegah penghapusan bila kategori sedang dipakai oleh daftar barang
-lokal yang dimuat, tetapi itu bukan jaminan lintas perangkat. Perlindungan
-lintas perangkat memerlukan integrasi barang persisten yang berada di luar
-cakupan ini.
+CRUD Data Barang Flutter belum disesuaikan oleh perubahan backend kategori ini.
 
 API kategori belum memiliki autentikasi/otorisasi karena login secara eksplisit
 di luar cakupan. Jangan deploy API mutasi ini ke jaringan publik tanpa
@@ -97,5 +92,6 @@ Jalankan:
 php tests/category_api_test.php
 ```
 
-Script menggunakan database SQLite sementara dan server PHP lokal; database
-runtime utama tidak disentuh.
+Script menyalin `simlab.db` ke database sementara, menjalankan CRUD dan uji
+perlindungan hapus pada salinan tersebut, lalu menghapus file salinan. Database
+pusat asli hanya diperiksa hash-nya dan tidak ditulis oleh tes.
