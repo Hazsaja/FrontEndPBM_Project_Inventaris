@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:inventaris_v_pbm/data/lokasi_repository.dart';
+import 'package:inventaris_v_pbm/data/app_exception.dart';
+import 'package:inventaris_v_pbm/data/barang_api_service.dart';
+import 'package:inventaris_v_pbm/data/barang_repository.dart';
 import 'package:inventaris_v_pbm/data/kategori_api_service.dart';
+import 'package:inventaris_v_pbm/model/barang_model.dart';
 import 'package:inventaris_v_pbm/model/kategori_model.dart';
 import 'package:inventaris_v_pbm/sidennavbar/customAppBar.dart';
 import 'package:inventaris_v_pbm/sidennavbar/sidebar.dart';
 import 'package:file_picker/file_picker.dart';
+import 'dart:convert';
 import 'dart:typed_data';
+
+// Halaman lain mengimpor ItemBarang/dataBarang dari file ini.
+export 'package:inventaris_v_pbm/model/barang_model.dart' show ItemBarang, PilihanMaster;
 
 const Color warnaUtama = Color(0xFF1E3A8A);
 const Color warnaTulisan = Color(0xFF0F172A);
@@ -13,135 +20,14 @@ const Color warnaAbu = Color(0xFF64748B);
 const Color warnaGaris = Color(0xFFE2E8F0);
 const Color warnaLatar = Color(0xFFF1F5F9);
 
-class ItemBarang {
-  int id;
-  String kode;
-  String nama;
-  String kategori;
-  int? kategoriId;
-  String lokasi;
-  String lab;
-  int stok;
-  String kondisi;
-  String deskripsi;
-  String gambar;
-  Uint8List? gambarBytes;
+/// Sumber data barang adalah database pusat `simlab.db` (tabel `items`)
+/// melalui [BarangRepository], bukan data dummy.
+List<ItemBarang> get dataBarang => BarangRepository.instance.items;
 
-  ItemBarang({
-    required this.id,
-    required this.kode,
-    required this.nama,
-    required this.kategori,
-    this.kategoriId,
-    required this.lokasi,
-    required this.lab,
-    required this.stok,
-    required this.kondisi,
-    this.deskripsi = '',
-    this.gambar = '',
-    this.gambarBytes,
-  });
-}
+/// Nama lokasi untuk dropdown/filter, diambil dari tabel `locations` pusat.
+List<String> get daftarLokasi => BarangRepository.instance.namaLokasi;
 
-/// Lokasi diambil dari tabel `lokasi` (SQLite) supaya dropdown/filter Barang
-/// selalu sinkron dengan halaman Lokasi.
-List<String> get daftarLokasi => LokasiRepository.instance.names;
-const List<String> daftarLab = ['Laboratorium Informatika'];
 const List<String> daftarKondisi = ['Baik', 'Rusak Ringan', 'Rusak Berat'];
-
-final List<ItemBarang> dataBarang = [
-  ItemBarang(
-    id: 7,
-    kode: 'BRG-007',
-    nama: 'Kabel LAN UTP',
-    kategori: 'Jaringan',
-    lokasi: 'Lab Komputer 1',
-    lab: 'Laboratorium Informatika',
-    stok: 40,
-    kondisi: 'Baik',
-    deskripsi: 'Kabel jaringan siap pakai',
-    gambar:
-        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJDK2G8VNKW9sBDZdFumHKvXrlBGzhsyOHYhaBuPmWTw&s',
-  ),
-  ItemBarang(
-    id: 6,
-    kode: 'BRG-006',
-    nama: 'Breadboard',
-    kategori: 'Elektronik',
-    lokasi: 'Rak Komponen',
-    lab: 'Laboratorium Informatika',
-    stok: 0,
-    kondisi: 'Rusak Ringan',
-    deskripsi: 'Papan rangkaian tanpa solder',
-    gambar:
-        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSdWopusAudpCifim0_d90m9jMW-l-iCaoXoZSz_-tpGFAj4_UCRTTwwRzR&s=10',
-  ),
-  ItemBarang(
-    id: 5,
-    kode: 'BRG-005',
-    nama: 'Raspberry Pi Pico',
-    kategori: 'Mikrokontroler',
-    lokasi: 'Lemari Kit IoT',
-    lab: 'Laboratorium Informatika',
-    stok: 5,
-    kondisi: 'Rusak Berat',
-    deskripsi: 'Mini komputer untuk proyek IoT',
-    gambar:
-        'https://www.silverlineelectronics.in/cdn/shop/products/Raspberry-Pi-Pico-W_Raspberry-Pi-Boards-amp-Official-Accessories_51556_1.png?v=1656574153',
-  ),
-  ItemBarang(
-    id: 4,
-    kode: 'BRG-004',
-    nama: 'DHT 11',
-    kategori: 'Sensor',
-    lokasi: 'Rak Komponen',
-    lab: 'Laboratorium Informatika',
-    stok: 27,
-    kondisi: 'Baik',
-    deskripsi: 'Sensor untuk mendeteksi suhu',
-    gambar:
-        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWzhg5FQYeGG9WVjMkKAW-4WrAzhwm3HfdWdVjM9KUQQ&s=10',
-  ),
-  ItemBarang(
-    id: 3,
-    kode: 'BRG-003',
-    nama: 'Sensor Ultrasonik',
-    kategori: 'Sensor',
-    lokasi: 'Lemari Kit IoT',
-    lab: 'Laboratorium Informatika',
-    stok: 9,
-    kondisi: 'Rusak Ringan',
-    deskripsi: 'Mengukur jarak dengan gelombang ultrasonik',
-    gambar:
-        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT3_ZjDcznYcstRIYP8R9GNY_51Kee8RCmLMRmXM2bsqGulcxKnb7iLmsJm&s=10',
-  ),
-  ItemBarang(
-    id: 2,
-    kode: 'BRG-002',
-    nama: 'ESP32',
-    kategori: 'Mikrokontroler',
-    lokasi: 'Lemari Kit IoT',
-    lab: 'Laboratorium Informatika',
-    stok: 15,
-    kondisi: 'Baik',
-    deskripsi: 'Mikrokontroler dengan WiFi dan Bluetooth',
-    gambar:
-        'https://m.media-amazon.com/images/I/61MDW+U+rvL._AC_UF1000,1000_QL80_.jpg',
-  ),
-  ItemBarang(
-    id: 1,
-    kode: 'BRG-001',
-    nama: 'Arduino Uno',
-    kategori: 'Mikrokontroler',
-    lokasi: 'Rak Komponen',
-    lab: 'Laboratorium Informatika',
-    stok: 20,
-    kondisi: 'Rusak Berat',
-    deskripsi: 'Papan mikrokontroler untuk praktikum dasar',
-    gambar:
-        'https://upload.wikimedia.org/wikipedia/commons/3/38/Arduino_Uno_-_R3.jpg?utm_source=id.wikipedia.org&utm_campaign=index&utm_content=original',
-  ),
-];
 
 class Lencana extends StatelessWidget {
   final String teks;
@@ -547,12 +433,16 @@ class _FormBarangState extends State<FormBarang> {
   List<Kategori> _kategoriOptions = [];
   bool _memuatKategori = true;
   String? _errorKategori;
-  String? _lokasi;
-  String? _lab;
+  int? _lokasiId;
+  List<PilihanMaster> _lokasiOptions = [];
+  int? _labId;
+  List<PilihanMaster> _labOptions = [];
   String _kondisi = 'Baik';
   String _linkLama = '';
   Uint8List? _bytes;
   String _namaFile = '';
+  String? _errorSimpan;
+  bool _menyimpan = false;
 
   @override
   void initState() {
@@ -564,12 +454,31 @@ class _FormBarangState extends State<FormBarang> {
     _deskripsi = TextEditingController(text: b?.deskripsi ?? '');
     _kategori = b?.kategori;
     _kategoriId = b?.kategoriId;
-    _lokasi = b?.lokasi;
-    _lab = b?.lab;
+    final repoMaster = BarangRepository.instance;
+    _lokasiOptions = repoMaster.lokasi;
+    _labOptions = repoMaster.lab;
+    _lokasiId = b?.lokasiId ?? _cariIdMaster(_lokasiOptions, b?.lokasi);
+    _labId = b?.labId ?? _cariIdMaster(_labOptions, b?.lab);
     _kondisi = b?.kondisi ?? 'Baik';
     _linkLama = b?.gambar ?? '';
     _bytes = b?.gambarBytes;
     _muatKategori();
+  }
+
+  int? _cariIdMaster(List<PilihanMaster> opsi, String? nama) {
+    if (nama == null) return null;
+    for (final item in opsi) {
+      if (item.nama == nama) return item.id;
+    }
+    return null;
+  }
+
+  String? _labelMaster(List<PilihanMaster> opsi, int? id) {
+    if (id == null) return null;
+    for (final item in opsi) {
+      if (item.id == id) return item.nama;
+    }
+    return null;
   }
 
   Future<void> _muatKategori() async {
@@ -657,48 +566,79 @@ class _FormBarangState extends State<FormBarang> {
     );
   }
 
-  Widget _dropdown(String? nilai, List<String> opsi, String pesan,
-      ValueChanged<String?> onChanged) {
-    return DropdownButtonFormField<String>(
-      initialValue: nilai,
-      isExpanded: true,
-      decoration: dekorasi(''),
-      items: opsi
-          .map((o) => DropdownMenuItem<String>(value: o, child: Text(o)))
-          .toList(),
-      onChanged: onChanged,
-      validator: (v) => v == null ? pesan : null,
-    );
-  }
-
   String? _wajib(String? v) {
     if (v == null || v.trim().isEmpty) return 'Wajib diisi';
     return null;
   }
 
-  void _simpan() {
-    if (_formKey.currentState!.validate()) {
-      final selectedCategory = _kategoriOptions
-          .where((category) => category.id == _kategoriId)
-          .firstOrNull;
-      if (selectedCategory == null) return;
-      Navigator.pop(
-        context,
-        ItemBarang(
-          id: widget.barang?.id ?? 0,
-          kode: _kode.text.trim(),
-          nama: _nama.text.trim(),
-          kategori: selectedCategory.nama,
-          kategoriId: selectedCategory.id,
-          lokasi: _lokasi!,
-          lab: _lab!,
-          stok: int.parse(_stok.text),
-          kondisi: _kondisi,
-          deskripsi: _deskripsi.text.trim(),
-          gambar: _linkLama,
-          gambarBytes: _bytes,
-        ),
-      );
+  Future<void> _simpan() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final selectedCategory = _kategoriOptions
+        .where((category) => category.id == _kategoriId)
+        .firstOrNull;
+    if (selectedCategory == null) {
+      setState(() => _errorSimpan = 'Pilih kategori yang tersedia dari server.');
+      return;
+    }
+    final String? lokasiLabel = _labelMaster(_lokasiOptions, _lokasiId);
+    final String? labLabel = _labelMaster(_labOptions, _labId);
+    if (lokasiLabel == null || labLabel == null) {
+      setState(() => _errorSimpan = 'Pilih lokasi dan laboratorium dari server.');
+      return;
+    }
+
+    final barang = ItemBarang(
+      id: widget.barang?.id ?? 0,
+      kode: _kode.text.trim(),
+      nama: _nama.text.trim(),
+      kategori: selectedCategory.nama,
+      kategoriId: selectedCategory.id,
+      lokasi: lokasiLabel,
+      lokasiId: _lokasiId,
+      lab: labLabel,
+      labId: _labId,
+      stok: int.tryParse(_stok.text) ?? 0,
+      satuan: 'unit',
+      kondisi: _kondisi,
+      stokMinimum: widget.barang?.stokMinimum ?? 1,
+      deskripsi: _deskripsi.text.trim(),
+      gambar: _linkLama,
+      gambarUrl: widget.barang?.gambarUrl,
+      gambarBytes: _bytes,
+    );
+
+    setState(() {
+      _menyimpan = true;
+      _errorSimpan = null;
+    });
+
+    try {
+      final String? gambarData =
+          _bytes == null ? null : base64Encode(_bytes!);
+      final String? gambarNama = _bytes == null
+          ? null
+          : (_namaFile.isEmpty ? 'gambar.png' : _namaFile);
+      final repo = BarangRepository.instance;
+      final hasil = widget.barang == null
+          ? await repo.tambah(
+              barang,
+              gambarData: gambarData,
+              gambarNama: gambarNama,
+            )
+          : await repo.ubah(
+              widget.barang!.id,
+              barang,
+              gambarData: gambarData,
+              gambarNama: gambarNama,
+            );
+      if (mounted) Navigator.pop(context, hasil);
+    } on AppException catch (e) {
+      if (mounted) setState(() => _errorSimpan = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _errorSimpan = 'Gagal menyimpan: $e');
+    } finally {
+      if (mounted) setState(() => _menyimpan = false);
     }
   }
 
@@ -878,15 +818,45 @@ class _FormBarangState extends State<FormBarang> {
                         ),
                         _field(
                           'Lokasi',
-                          _dropdown(_lokasi, daftarLokasi, 'Pilih lokasi',
-                              (v) => setState(() => _lokasi = v)),
+                          DropdownButtonFormField<int>(
+                            initialValue: _lokasiId,
+                            isExpanded: true,
+                            decoration: dekorasi(''),
+                            items: _lokasiOptions
+                                .map(
+                                  (o) => DropdownMenuItem<int>(
+                                    value: o.id,
+                                    child: Text(o.nama),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (id) =>
+                                setState(() => _lokasiId = id),
+                            validator: (v) =>
+                                v == null ? 'Pilih lokasi dari server' : null,
+                          ),
                         ),
                       ),
                       _dua(
                         _field(
                           'Laboratorium',
-                          _dropdown(_lab, daftarLab, 'Pilih laboratorium',
-                              (v) => setState(() => _lab = v)),
+                          DropdownButtonFormField<int>(
+                            initialValue: _labId,
+                            isExpanded: true,
+                            decoration: dekorasi(''),
+                            items: _labOptions
+                                .map(
+                                  (o) => DropdownMenuItem<int>(
+                                    value: o.id,
+                                    child: Text(o.nama),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (id) => setState(() => _labId = id),
+                            validator: (v) => v == null
+                                ? 'Pilih laboratorium dari server'
+                                : null,
+                          ),
                         ),
                         _field(
                           'Stok',
@@ -929,6 +899,14 @@ class _FormBarangState extends State<FormBarang> {
                           decoration: dekorasi('Keterangan tambahan...'),
                         ),
                       ),
+                      if (_errorSimpan != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            _errorSimpan!,
+                            style: TextStyle(color: Colors.red.shade700),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -951,14 +929,14 @@ class _FormBarangState extends State<FormBarang> {
                   ),
                   const SizedBox(width: 12),
                   ElevatedButton(
-                    onPressed: _simpan,
+                    onPressed: _menyimpan ? null : _simpan,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: warnaUtama,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 24, vertical: 14),
                     ),
-                    child: const Text('Simpan'),
+                    child: Text(_menyimpan ? 'Menyimpan...' : 'Simpan'),
                   ),
                 ],
               ),
@@ -979,19 +957,20 @@ class Barang extends StatefulWidget {
 
 class _BarangState extends State<Barang> {
   final TextEditingController _cari = TextEditingController();
+  final BarangApiService _api = BarangApiService.instance;
   List<Kategori> _kategoriOptions = [];
+  List<ItemBarang> _daftarTampil = <ItemBarang>[];
   String? _kategori;
   String? _lokasi;
   String? _kondisi;
-
-  String _fCari = '';
-  String? _fKategori;
-  String? _fLokasi;
-  String? _fKondisi;
+  bool _memuat = false;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
+    _daftarTampil = dataBarang;
+    _error = BarangRepository.instance.error;
     _muatKategoriFilter();
   }
 
@@ -1010,26 +989,51 @@ class _BarangState extends State<Barang> {
     super.dispose();
   }
 
-  List<ItemBarang> get _hasil {
-    final String q = _fCari.toLowerCase();
-    return dataBarang.where((b) {
-      final cocokCari = q.isEmpty ||
-          b.nama.toLowerCase().contains(q) ||
-          b.kode.toLowerCase().contains(q);
-      final cocokKategori = _fKategori == null || b.kategori == _fKategori;
-      final cocokLokasi = _fLokasi == null || b.lokasi == _fLokasi;
-      final cocokKondisi = _fKondisi == null || b.kondisi == _fKondisi;
-      return cocokCari && cocokKategori && cocokLokasi && cocokKondisi;
-    }).toList();
+  /// Filter dijalankan di server memakai ID database pusat.
+  List<ItemBarang> get _hasil => _daftarTampil;
+
+  int? _cariIdKategori(String? nama) {
+    if (nama == null) return null;
+    for (final item in _kategoriOptions) {
+      if (item.nama == nama) return item.id;
+    }
+    return null;
   }
 
-  void _terapkanFilter() {
+  int? _cariIdLokasi(String? nama) {
+    if (nama == null) return null;
+    for (final item in BarangRepository.instance.lokasi) {
+      if (item.nama == nama) return item.id;
+    }
+    return null;
+  }
+
+  Future<void> _terapkanFilter() async {
+    final fCari = _cari.text.trim();
+    final fKategori = _kategori;
+    final fLokasi = _lokasi;
+    final fKondisi = _kondisi;
+
     setState(() {
-      _fCari = _cari.text.trim();
-      _fKategori = _kategori;
-      _fLokasi = _lokasi;
-      _fKondisi = _kondisi;
+      _memuat = true;
+      _error = null;
     });
+
+    try {
+      final hasil = await _api.getAll(
+        q: fCari,
+        kategoriId: _cariIdKategori(fKategori),
+        lokasiId: _cariIdLokasi(fLokasi),
+        kondisi: fKondisi?.toLowerCase(),
+      );
+      if (mounted) setState(() => _daftarTampil = hasil);
+    } on AppException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Gagal memfilter barang: $e');
+    } finally {
+      if (mounted) setState(() => _memuat = false);
+    }
   }
 
   void _resetFilter() {
@@ -1038,10 +1042,8 @@ class _BarangState extends State<Barang> {
       _kategori = null;
       _lokasi = null;
       _kondisi = null;
-      _fCari = '';
-      _fKategori = null;
-      _fLokasi = null;
-      _fKondisi = null;
+      _daftarTampil = dataBarang;
+      _error = null;
     });
   }
 
@@ -1055,10 +1057,7 @@ class _BarangState extends State<Barang> {
       builder: (_) => const FormBarang(),
     );
     if (hasil != null && mounted) {
-      setState(() {
-        hasil.id = DateTime.now().millisecondsSinceEpoch;
-        dataBarang.insert(0, hasil);
-      });
+      setState(() => _daftarTampil = dataBarang);
       _pesan('Barang berhasil ditambahkan');
     }
   }
@@ -1069,10 +1068,7 @@ class _BarangState extends State<Barang> {
       builder: (_) => FormBarang(barang: lama),
     );
     if (hasil != null && mounted) {
-      setState(() {
-        final int i = dataBarang.indexWhere((b) => b.id == lama.id);
-        if (i != -1) dataBarang[i] = hasil;
-      });
+      setState(() => _daftarTampil = dataBarang);
       _pesan('Barang berhasil diperbarui');
     }
   }
@@ -1102,10 +1098,18 @@ class _BarangState extends State<Barang> {
             child: const Text('Batal'),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(ctx);
-              setState(() => dataBarang.removeWhere((x) => x.id == b.id));
-              _pesan('Barang berhasil dihapus');
+              try {
+                await BarangRepository.instance.hapus(b.id);
+                if (!mounted) return;
+                setState(() => _daftarTampil = dataBarang);
+                _pesan('Barang berhasil dihapus');
+              } on AppException catch (e) {
+                if (mounted) _pesan(e.message);
+              } catch (e) {
+                if (mounted) _pesan('Gagal menghapus barang: $e');
+              }
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFDC2626),
@@ -1128,7 +1132,7 @@ class _BarangState extends State<Barang> {
           Row(
             children: [
               GambarBarang(
-                url: b.gambar,
+                url: b.gambarUrl ?? '',
                 bytes: b.gambarBytes,
                 lebar: 44,
                 tinggi: 44,
@@ -1246,6 +1250,37 @@ class _BarangState extends State<Barang> {
               onReset: _resetFilter,
             ),
             const SizedBox(height: 16),
+            if (_error != null)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  border: Border.all(color: Colors.red.shade200),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _error!,
+                        style: TextStyle(color: Colors.red.shade700),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        await BarangRepository.instance.load();
+                        if (mounted) {
+                          setState(() => _daftarTampil = dataBarang);
+                        }
+                      },
+                      child: const Text('Coba lagi'),
+                    ),
+                  ],
+                ),
+              ),
+            if (_memuat) const LinearProgressIndicator(minHeight: 3),
             Container(
               decoration: BoxDecoration(
                 color: Colors.white,

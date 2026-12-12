@@ -129,14 +129,37 @@ JSON lama, tetapi tabelnya sudah dipetakan ke skema `simlab.db`:
 
 | Method | URL | Fungsi |
 |---|---|---|
-| GET | `/api/barang.php` | Daftar barang (filter `kategori_id`, `lokasi_id`, `lab_id`, `q`) |
+| GET | `/api/barang.php` | Daftar barang (filter `kategori_id`, `lokasi_id`, `lab_id`, `kondisi`, `q`) |
 | GET | `/api/barang.php?id=1` | Detail + ketersediaan stok |
 | POST | `/api/barang.php` | Tambah barang |
 | PUT | `/api/barang.php?id=1` | Ubah barang |
 | DELETE | `/api/barang.php?id=1` | Hapus barang |
 
 Kondisi yang diterima: `baik`, `rusak ringan`, `rusak berat`. Nilai lama
-`bagus` dan `rusak` masih diterima sebagai alias.
+`bagus` dan `rusak` masih diterima sebagai alias (juga pada filter `kondisi`).
+
+### Gambar barang
+
+Tabel `items` memiliki kolom `gambar`. POST/PUT menerima:
+
+- `gambar`: nama file/URL lama yang dipertahankan (opsional).
+- `gambar_data` + `gambar_nama`: gambar baru dalam base64 (opsional). File
+  divalidasi maksimal 2 MB dan berformat PNG/JPG/WEBP, lalu disimpan ke
+  `api/uploads/<timestamp>_<nama>`.
+
+Respons menyertakan `gambar` dan `gambar_url`. Folder `api/uploads/` harus
+dapat ditulis oleh server. MIME dicek dengan `fileinfo` bila tersedia.
+
+### Master lokasi & laboratorium
+
+| Method | URL | Fungsi |
+|---|---|---|
+| GET | `/api/lokasi.php` | Daftar lokasi dari tabel `locations` |
+| GET | `/api/lab.php` | Daftar laboratorium dari tabel `laboratorium` |
+
+Keduanya memerlukan token. Form Barang Flutter memakai endpoint ini agar
+`lokasi_id`/`lab_id` yang dikirim ke `barang.php` benar-benar sesuai dengan
+database pusat (ID di tabel `lokasi` SQLite lokal berbeda).
 
 Perhitungan ketersediaan memakai tabel `peminjaman`:
 

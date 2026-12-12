@@ -18,6 +18,9 @@ class ApiClient {
     defaultValue: 'http://localhost:8000/api',
   );
 
+  /// Base URL API, dipakai juga untuk menyusun URL gambar hasil upload.
+  String get baseUrl => _baseUrl;
+
   String? _token;
 
   String? get token => _token;

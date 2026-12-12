@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:inventaris_v_pbm/data/barang_repository.dart';
 import 'package:inventaris_v_pbm/page/barang.dart' show dataBarang;
 import 'package:inventaris_v_pbm/sidennavbar/customAppBar.dart';
 
@@ -127,21 +128,13 @@ class _KategoriPageState extends State<KategoriPage> {
             'Kategori tidak memiliki ID dari server. Muat ulang data lalu coba lagi.',
           );
         }
-        final namaLama = kategoriEdit.nama;
         await _kategoriApi.update(
           id,
           nama: namaBaru,
           deskripsi: deskripsiBaru,
         );
-        for (final barang in dataBarang) {
-          if (barang.kategoriId == id ||
-              (barang.kategoriId == null && barang.kategori == namaLama)) {
-            barang
-              ..kategori = namaBaru
-              ..kategoriId = id;
-          }
-        }
       }
+      await BarangRepository.instance.load();
       await _muatKategori();
       if (mounted && _pesanError == null) {
         _notifikasi(
@@ -206,6 +199,7 @@ class _KategoriPageState extends State<KategoriPage> {
     }
     try {
       await _kategoriApi.delete(id);
+      await BarangRepository.instance.load();
       await _muatKategori();
       if (mounted && _pesanError == null) {
         _notifikasi('Kategori berhasil dihapus.');
