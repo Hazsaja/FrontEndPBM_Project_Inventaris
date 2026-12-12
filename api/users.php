@@ -53,18 +53,40 @@ function ensure_unique_user(
     }
 }
 
-function user_fields(array $existing = []): array
+/**
+ * Validasi & kumpulkan field user.
+ *
+ * Saat tambah ($isCreate = true), role diambil dari request. Saat edit, role
+ * tidak boleh berubah: nilai yang dikirim harus sama dengan role lama.
+ * Mahasiswa wajib mengisi kelas & angkatan; role lain selalu dikosongkan.
+ */
+function user_fields(array $existing = [], bool $isCreate = false): array
 {
     $nama = str_field('nama', 100, true);
     $npm = str_field('npm', 30, false, '');
     $email = strtolower(str_field('email', 150, true));
-    $role = str_field('role', 20, false, (string) ($existing['role'] ?? 'mahasiswa'));
-    $kelas = str_field('kelas', 20, false, '');
-    $angkatan = str_field('angkatan', 10, false, '');
     $noHp = str_field('no_hp', 20, false, '');
 
-    if (!valid_role($role)) {
-        json_error('Role harus admin, laboran, atau mahasiswa.', 422);
+    if ($isCreate) {
+        $role = str_field('role', 20, false, 'mahasiswa');
+        if (!valid_role($role)) {
+            json_error('Role harus admin, laboran, atau mahasiswa.', 422);
+        }
+    } else {
+        $role = (string) $existing['role'];
+        $requestedRole = str_field('role', 20, false, '');
+        if ($requestedRole !== '' && $requestedRole !== $role) {
+            json_error('Role tidak dapat diubah saat edit.', 422);
+        }
+    }
+
+    if ($role === 'mahasiswa') {
+        $kelas = str_field('kelas', 20, true);
+        $angkatan = str_field('angkatan', 10, true);
+    } else {
+        // Admin dan laboran tidak memiliki kelas/angkatan.
+        $kelas = '';
+        $angkatan = '';
     }
 
     return [
@@ -150,7 +172,7 @@ try {
 
     if ($method === 'POST') {
         $admin = require_auth($pdo, ['admin']);
-        $data = user_fields();
+        $data = user_fields([], true);
 
         $password = (string) body_value('password', '');
         if (strlen($password) < 8) {

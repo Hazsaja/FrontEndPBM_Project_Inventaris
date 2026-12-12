@@ -82,8 +82,16 @@ try {
         $nama = str_field('nama', 100, true);
         $email = strtolower(str_field('email', 150, true));
         $noHp = str_field('no_hp', 20, false, '');
-        $kelas = str_field('kelas', 20, false, '');
-        $angkatan = str_field('angkatan', 10, false, '');
+
+        // Aturan kelas/angkatan mengikuti role: hanya mahasiswa yang wajib
+        // mengisi; admin dan laboran selalu kosong.
+        if ((string) $current['role'] === 'mahasiswa') {
+            $kelas = str_field('kelas', 20, true);
+            $angkatan = str_field('angkatan', 10, true);
+        } else {
+            $kelas = '';
+            $angkatan = '';
+        }
 
         $stmt = $pdo->prepare(
             'SELECT id FROM users WHERE lower(email) = :email AND id <> :id LIMIT 1'

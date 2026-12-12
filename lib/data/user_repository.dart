@@ -67,7 +67,6 @@ class UserRepository {
         'nama': account.nama.trim(),
         'npm': account.npmNidn.trim(),
         'email': account.email.trim(),
-        'role': account.role.apiValue,
         'kelas': account.kelas.trim(),
         'angkatan': account.angkatan.trim(),
         'no_hp': account.noHp.trim(),

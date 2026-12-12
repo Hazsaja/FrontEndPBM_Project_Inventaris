@@ -122,6 +122,8 @@ try {
     handle_options();
     $pdo = Database::connect();
     $method = api_method();
+    // Semua endpoint barang hanya untuk pengguna yang sudah login.
+    require_auth($pdo);
 
     switch ($method) {
         case 'GET':

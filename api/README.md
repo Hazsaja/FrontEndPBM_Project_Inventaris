@@ -31,6 +31,19 @@ Lokasi database bisa diubah lewat environment variable `DB_PATH`:
 DB_PATH=/path/ke/simlab.db php -S 127.0.0.1:8000 -t .
 ```
 
+### Migrasi password plaintext
+
+Jika ada database lama yang masih menyimpan password teks biasa, jalankan:
+
+```bash
+php api/migrate-passwords.php
+# atau untuk file lain:
+php api/migrate-passwords.php path/ke/simlab.db
+```
+
+Script mengganti password yang belum berupa hash dengan `password_hash()` dan
+melewati password yang sudah bcrypt/argon2, sehingga aman dijalankan berulang.
+
 ## 3. Menghubungkan aplikasi Flutter
 
 Base URL default aplikasi: `http://localhost:8000/api`.
@@ -55,6 +68,10 @@ berikutnya:
 ```
 Authorization: Bearer <token>
 ```
+
+Semua endpoint data (`auth.php` selain login, `users.php`, `barang.php`) menolak
+request tanpa token yang valid dengan HTTP 401. `index.php` tetap publik
+sebagai pengecekan koneksi.
 
 | Method | URL | Fungsi |
 |---|---|---|
@@ -88,10 +105,20 @@ Akun demo di database: `admin@simlab.com`, `laboran@simlab.com`,
 Role yang valid: `admin`, `laboran`, `mahasiswa`. Di Flutter, role `laboran`
 dipetakan ke enum `aslab` dengan label "Laboran (Asisten Lab)".
 
+Aturan tambahan:
+
+- Hanya `admin` yang boleh mengakses `users.php`; role lain mendapat HTTP 403.
+- Role **tidak dapat diubah** lewat edit. Jika body mengirim role berbeda,
+  API membalas HTTP 422. Ini juga mencegah admin mengubah role dirinya sendiri.
+- Mahasiswa wajib mengisi `kelas` dan `angkatan`. Untuk `admin`/`laboran`,
+  kedua field selalu disimpan `NULL` (dikosongkan).
+- Reset password oleh admin tidak memerlukan password lama.
+- Ganti password sendiri selalu memerlukan password lama.
+
 ## 6. Data barang
 
-Endpoint tetap memakai kontrak JSON lama, tetapi tabelnya sudah dipetakan ke
-skema `simlab.db`:
+Semua endpoint barang membutuhkan token login. Endpoint tetap memakai kontrak
+JSON lama, tetapi tabelnya sudah dipetakan ke skema `simlab.db`:
 
 | Field API | Kolom database |
 |---|---|

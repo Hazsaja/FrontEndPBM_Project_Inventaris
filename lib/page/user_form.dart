@@ -106,8 +106,8 @@ class _UserFormPageState extends State<UserFormPage> {
     setState(() => _saving = true);
     try {
       final account = widget.account;
+      final isMahasiswa = _role == UserRole.mahasiswa;
       if (account == null) {
-        final isMahasiswa = _role == UserRole.mahasiswa;
         await repository.create(
           nama: _namaController.text,
           npmNidn: _npmController.text,
@@ -124,8 +124,8 @@ class _UserFormPageState extends State<UserFormPage> {
           npmNidn: _npmController.text.trim(),
           email: _emailController.text.trim(),
           role: account.role,
-          kelas: _kelasController.text.trim(),
-          angkatan: _angkatanController.text.trim(),
+          kelas: isMahasiswa ? _kelasController.text.trim() : '',
+          angkatan: isMahasiswa ? _angkatanController.text.trim() : '',
           noHp: _noHpController.text.trim(),
         );
         await repository.save(updated);
@@ -283,7 +283,14 @@ class _UserFormPageState extends State<UserFormPage> {
                                   ),
                               ],
                               onChanged: (value) {
-                                if (value != null) setState(() => _role = value);
+                                if (value == null) return;
+                                setState(() {
+                                  _role = value;
+                                  if (value != UserRole.mahasiswa) {
+                                    _kelasController.clear();
+                                    _angkatanController.clear();
+                                  }
+                                });
                               },
                             ),
                           ),
@@ -294,6 +301,7 @@ class _UserFormPageState extends State<UserFormPage> {
                       'Kelas',
                       TextFormField(
                         controller: _kelasController,
+                        enabled: _role == UserRole.mahasiswa,
                         cursorColor: _warnaUtama,
                         decoration: _dekorasi(hintText: 'TI-3A'),
                         validator: _validateKelas,
@@ -311,6 +319,7 @@ class _UserFormPageState extends State<UserFormPage> {
                       'Angkatan',
                       TextFormField(
                         controller: _angkatanController,
+                        enabled: _role == UserRole.mahasiswa,
                         keyboardType: TextInputType.number,
                         cursorColor: _warnaUtama,
                         decoration: _dekorasi(hintText: '2021'),
