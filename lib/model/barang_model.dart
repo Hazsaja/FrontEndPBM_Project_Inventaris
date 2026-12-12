@@ -24,6 +24,14 @@ class ItemBarang {
   String? gambarUrl;
   Uint8List? gambarBytes;
 
+  /// Ketersediaan stok real-time dari `GET barang.php?id=` (opsional).
+  /// Hanya terisi saat detail barang dimuat ulang dari API.
+  int? dipesan;
+  int? dipinjam;
+  int? selesai;
+  int? tersedia;
+  String? statusStok;
+
   ItemBarang({
     required this.id,
     required this.kode,
@@ -42,6 +50,11 @@ class ItemBarang {
     this.gambar = '',
     this.gambarUrl,
     this.gambarBytes,
+    this.dipesan,
+    this.dipinjam,
+    this.selesai,
+    this.tersedia,
+    this.statusStok,
   });
 
   factory ItemBarang.fromJson(Map<String, dynamic> json) {
@@ -67,6 +80,11 @@ class ItemBarang {
       deskripsi: json['keterangan'] as String? ?? '',
       gambar: json['gambar'] as String? ?? '',
       gambarUrl: json['gambar_url'] as String?,
+      dipesan: (json['dipesan'] as num?)?.toInt(),
+      dipinjam: (json['dipinjam'] as num?)?.toInt(),
+      selesai: (json['selesai'] as num?)?.toInt(),
+      tersedia: (json['tersedia'] as num?)?.toInt(),
+      statusStok: json['status_stok'] as String?,
     );
   }
 

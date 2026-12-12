@@ -113,7 +113,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final categoryDropdown = find.byType(DropdownButtonFormField<int>);
+      // Form Barang kini juga punya dropdown Lokasi & Lab bertipe int,
+      // jadi targeting harus spesifik memakai key dropdown kategori.
+      final categoryDropdown = find.byKey(
+        const ValueKey<String>('kategori-options-1'),
+      );
       expect(categoryDropdown, findsOneWidget);
       await tester.ensureVisible(categoryDropdown);
       await tester.tap(categoryDropdown);
