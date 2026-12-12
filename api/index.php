@@ -32,6 +32,16 @@ try {
             'POST   /api/barang.php'                       => 'Tambah barang',
             'PUT    /api/barang.php?id=1'                  => 'Ubah barang',
             'DELETE /api/barang.php?id=1'                  => 'Hapus barang',
+            'GET    /api/peminjaman.php?action=list'        => 'Daftar peminjaman (mahasiswa: milik sendiri)',
+            'GET    /api/peminjaman.php?action=detail&id=1' => 'Detail peminjaman',
+            'POST   /api/peminjaman.php?action=create'      => 'Ajukan peminjaman',
+            'POST   /api/peminjaman.php?action=cancel&id=1' => 'Batalkan permintaan (pemilik)',
+            'POST   /api/peminjaman.php?action=approve&id=1' => 'Setujui peminjaman (admin/laboran)',
+            'POST   /api/peminjaman.php?action=reject&id=1'  => 'Tolak peminjaman (admin/laboran)',
+            'POST   /api/peminjaman.php?action=request_return&id=1' => 'Ajukan pengembalian (pemilik)',
+            'POST   /api/peminjaman.php?action=approve_return&id=1' => 'Selesaikan pengembalian (admin/laboran)',
+            'POST   /api/peminjaman.php?action=reject_return&id=1'  => 'Tolak pengembalian (admin/laboran)',
+            'GET    /api/peminjaman.php?action=activity'    => 'Log aktivitas peminjaman/pengembalian (admin/laboran)',
         ],
     ]);
 } catch (Throwable $e) {

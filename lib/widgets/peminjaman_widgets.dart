@@ -14,19 +14,31 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, bg, fg) = switch (status) {
-      StatusPinjam.menunggu =>
-        ('Menunggu', const Color(0xFFFEF3C7), const Color(0xFFB45309)),
-      StatusPinjam.dipinjam =>
-        ('Dipinjam', const Color(0xFFDBEAFE), const Color(0xFF1D4ED8)),
+      StatusPinjam.menunggu => (
+          'Menunggu',
+          const Color(0xFFFEF3C7),
+          const Color(0xFFB45309)
+        ),
+      StatusPinjam.dipinjam => (
+          'Dipinjam',
+          const Color(0xFFDBEAFE),
+          const Color(0xFF1D4ED8)
+        ),
       StatusPinjam.menungguKembali => (
           untukAdmin ? 'Menunggu Persetujuan' : 'Menunggu Admin',
           const Color(0xFFFEF3C7),
           const Color(0xFFB45309)
         ),
-      StatusPinjam.selesai =>
-        ('Selesai', const Color(0xFFD1FAE5), const Color(0xFF047857)),
-      StatusPinjam.ditolak =>
-        ('Ditolak', const Color(0xFFFEE2E2), const Color(0xFFB91C1C)),
+      StatusPinjam.selesai => (
+          'Selesai',
+          const Color(0xFFD1FAE5),
+          const Color(0xFF047857)
+        ),
+      StatusPinjam.ditolak => (
+          'Ditolak',
+          const Color(0xFFFEE2E2),
+          const Color(0xFFB91C1C)
+        ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
@@ -79,8 +91,7 @@ class StatCard extends StatelessWidget {
               style: const TextStyle(
                   fontSize: 24, fontWeight: FontWeight.w700, color: kTextDark)),
           const SizedBox(height: 2),
-          Text(title,
-              style: const TextStyle(fontSize: 12, color: kTextMuted)),
+          Text(title, style: const TextStyle(fontSize: 12, color: kTextMuted)),
         ],
       ),
     );
@@ -111,7 +122,9 @@ class JudulHalaman extends StatelessWidget {
           children: [
             Text(judul,
                 style: const TextStyle(
-                    fontSize: 20, fontWeight: FontWeight.w600, color: kTextDark)),
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: kTextDark)),
             const SizedBox(height: 2),
             Text(subjudul,
                 style: const TextStyle(fontSize: 13, color: kTextMuted)),
@@ -139,8 +152,7 @@ class JudulBagian extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                       color: kTextDark)),
             ),
-            if (aksi != null)
-              TextButton(onPressed: onAksi, child: Text(aksi!)),
+            if (aksi != null) TextButton(onPressed: onAksi, child: Text(aksi!)),
           ],
         ),
       );
@@ -304,7 +316,8 @@ Future<bool> konfirmasi(BuildContext context,
       content: Text(pesan),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(c, false), child: const Text('Batal')),
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Batal')),
         FilledButton(
           style: FilledButton.styleFrom(
               backgroundColor: bahaya ? kErrorRed : kBiruTua),
@@ -367,8 +380,8 @@ void tampilkanDetail(BuildContext context, Peminjaman p,
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             ..._ringkasan(p),
-            _baris('Catatan Admin',
-                p.catatanAdmin.isEmpty ? '-' : p.catatanAdmin),
+            _baris(
+                'Catatan Admin', p.catatanAdmin.isEmpty ? '-' : p.catatanAdmin),
             const SizedBox(height: 8),
             Align(
                 alignment: Alignment.centerLeft,
@@ -429,7 +442,8 @@ class _CatatanSheetState extends State<_CatatanSheet> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -517,13 +531,21 @@ void validasiPeminjaman(BuildContext context, Peminjaman p) {
     hint: 'Catatan untuk peminjam...',
     labelTolak: 'Tolak',
     labelSetuju: 'Setujui',
-    onTolak: (c) {
-      repo.tolak(p.id, catatan: c);
-      tampilkanSnack(context, 'Permintaan ditolak');
+    onTolak: (c) async {
+      try {
+        await repo.tolak(p.id, catatan: c);
+        if (context.mounted) tampilkanSnack(context, 'Permintaan ditolak');
+      } on AppException catch (e) {
+        if (context.mounted) tampilkanSnack(context, e.message);
+      }
     },
-    onSetuju: (c) {
-      repo.setujui(p.id, catatan: c);
-      tampilkanSnack(context, 'Permintaan disetujui');
+    onSetuju: (c) async {
+      try {
+        await repo.setujui(p.id, catatan: c);
+        if (context.mounted) tampilkanSnack(context, 'Permintaan disetujui');
+      } on AppException catch (e) {
+        if (context.mounted) tampilkanSnack(context, e.message);
+      }
     },
   );
 }
@@ -539,13 +561,21 @@ void prosesPengembalian(BuildContext context, Peminjaman p) {
     hint: 'Kondisi barang saat dikembalikan...',
     labelTolak: 'Tolak',
     labelSetuju: 'Selesai',
-    onTolak: (c) {
-      repo.tolakPengembalian(p.id, catatan: c);
-      tampilkanSnack(context, 'Pengembalian ditolak');
+    onTolak: (c) async {
+      try {
+        await repo.tolakPengembalian(p.id, catatan: c);
+        if (context.mounted) tampilkanSnack(context, 'Pengembalian ditolak');
+      } on AppException catch (e) {
+        if (context.mounted) tampilkanSnack(context, e.message);
+      }
     },
-    onSetuju: (c) {
-      repo.selesaikanPengembalian(p.id, catatan: c);
-      tampilkanSnack(context, 'Pengembalian selesai');
+    onSetuju: (c) async {
+      try {
+        await repo.selesaikanPengembalian(p.id, catatan: c);
+        if (context.mounted) tampilkanSnack(context, 'Pengembalian selesai');
+      } on AppException catch (e) {
+        if (context.mounted) tampilkanSnack(context, e.message);
+      }
     },
   );
 }

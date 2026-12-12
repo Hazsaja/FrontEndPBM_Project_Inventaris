@@ -145,7 +145,42 @@ Perhitungan ketersediaan memakai tabel `peminjaman`:
 - `selesai`: status `dikembalikan`
 - `tersedia`: `stok - dipesan - dipinjam`
 
-## 7. Aturan bisnis
+## 7. Peminjaman & pengembalian
+
+Semua endpoint membutuhkan token. Mahasiswa hanya dapat melihat/mengubah data
+miliknya; `admin` dan `laboran` dapat melihat semua data dan memvalidasi.
+
+| Method | URL | Fungsi |
+|---|---|---|
+| GET | `/api/peminjaman.php?action=list` | Daftar peminjaman |
+| GET | `/api/peminjaman.php?action=detail&id=1` | Detail peminjaman |
+| POST | `/api/peminjaman.php?action=create` | Ajukan peminjaman |
+| POST | `/api/peminjaman.php?action=cancel&id=1` | Batalkan permintaan (status `pending`) |
+| POST | `/api/peminjaman.php?action=approve&id=1` | Setujui peminjaman (admin/laboran) |
+| POST | `/api/peminjaman.php?action=reject&id=1` | Tolak peminjaman (admin/laboran) |
+| POST | `/api/peminjaman.php?action=request_return&id=1` | Ajukan pengembalian (pemilik) |
+| POST | `/api/peminjaman.php?action=approve_return&id=1` | Selesaikan pengembalian (admin/laboran) |
+| POST | `/api/peminjaman.php?action=reject_return&id=1` | Tolak pengembalian (admin/laboran) |
+| GET | `/api/peminjaman.php?action=activity` | Log aktivitas peminjaman/pengembalian (admin/laboran) |
+
+Body `create`: `item_id`, `jumlah`, `keperluan`, `tanggal_pinjam`,
+`tanggal_kembali` (format `YYYY-MM-DD`). `approve`, `reject`, `approve_return`,
+dan `reject_return` menerima `catatan` opsional.
+
+Status di database dipetakan ke status aplikasi:
+
+| Database | Flutter |
+|---|---|
+| `pending` | `menunggu` |
+| `disetujui` | `dipinjam` |
+| `disetujui` + `pengembalian.status = menunggu` | `menungguKembali` |
+| `dikembalikan` | `selesai` |
+| `ditolak` | `ditolak` |
+
+Stok tersedia dihitung dari `items.stok - SUM(jumlah)` untuk peminjaman
+berstatus `pending` atau `disetujui`.
+
+## 8. Aturan bisnis
 
 - Email dan NPM/NIDN unik (HTTP 409).
 - User yang masih punya riwayat peminjaman tidak bisa dihapus.

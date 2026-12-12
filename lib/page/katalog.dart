@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../auth/auth_service.dart';
+import '../data/barang_repository.dart';
+import '../data/peminjaman_repository.dart';
 import '../sidennavbar/customAppBar.dart';
 import 'barang.dart';
 
@@ -202,15 +204,29 @@ class _KatalogState extends State<Katalog> {
   String? _fLokasi;
   String? _fKondisi;
 
+  final BarangRepository _repo = BarangRepository.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _repo.addListener(_onRepoChanged);
+    Future.microtask(_repo.ensureLoaded);
+  }
+
+  void _onRepoChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    _repo.removeListener(_onRepoChanged);
     _cari.dispose();
     super.dispose();
   }
 
   List<ItemBarang> get _hasil {
     final String q = _fCari.toLowerCase();
-    return dataBarang.where((b) {
+    return _repo.semua.where((b) {
       final cocokCari = q.isEmpty ||
           b.nama.toLowerCase().contains(q) ||
           b.kode.toLowerCase().contains(q);
@@ -376,6 +392,8 @@ class _KatalogState extends State<Katalog> {
   @override
   Widget build(BuildContext context) {
     final List<ItemBarang> hasil = _hasil;
+    final bool memuat = _repo.isLoading && _repo.semua.isEmpty;
+    final String? error = _repo.error;
 
     return Scaffold(
       backgroundColor: warnaLatar,
@@ -409,6 +427,8 @@ class _KatalogState extends State<Katalog> {
               kategori: _kategori,
               lokasi: _lokasi,
               kondisi: _kondisi,
+              opsiKategori: _repo.namaKategori,
+              opsiLokasi: _repo.namaLokasi,
               onKategori: (v) => setState(() => _kategori = v),
               onLokasi: (v) => setState(() => _lokasi = v),
               onKondisi: (v) => setState(() => _kondisi = v),
@@ -416,7 +436,40 @@ class _KatalogState extends State<Katalog> {
               onReset: _resetFilter,
             ),
             const SizedBox(height: 16),
-            if (hasil.isEmpty)
+            if (memuat)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 40),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (error != null && _repo.semua.isEmpty)
+              Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: warnaGaris),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  children: [
+                    const Icon(Icons.cloud_off_outlined,
+                        size: 48, color: Color(0xFF94A3B8)),
+                    const SizedBox(height: 8),
+                    Text(
+                      error,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 13, color: warnaAbu),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: _repo.fetch,
+                      child: const Text('Coba lagi'),
+                    ),
+                  ],
+                ),
+              )
+            else if (hasil.isEmpty)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 40),
@@ -476,6 +529,8 @@ class _PinjamDialogState extends State<PinjamDialog> {
   final TextEditingController _tglKembali = TextEditingController();
   DateTime? _pinjam;
   DateTime? _kembali;
+  bool _mengirim = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -530,6 +585,33 @@ class _PinjamDialogState extends State<PinjamDialog> {
   String? _wajib(String? v) {
     if (v == null || v.trim().isEmpty) return 'Wajib diisi';
     return null;
+  }
+
+  Future<void> _ajukan() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (_pinjam == null || _kembali == null) return;
+
+    setState(() {
+      _mengirim = true;
+      _error = null;
+    });
+    try {
+      await PeminjamanRepository.instance.ajukan(
+        itemId: widget.barang.id,
+        jumlah: int.parse(_jumlah.text.trim()),
+        keperluan: _keperluan.text.trim(),
+        tglPinjam: _pinjam!,
+        batasKembali: _kembali!,
+      );
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } on AppException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _mengirim = false;
+        _error = e.message;
+      });
+    }
   }
 
   @override
@@ -611,6 +693,20 @@ class _PinjamDialogState extends State<PinjamDialog> {
                     },
                   ),
                 ),
+                if (_error != null)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEE2E2),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      _error!,
+                      style: const TextStyle(
+                          fontSize: 12.5, color: Color(0xFFB91C1C)),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -618,20 +714,25 @@ class _PinjamDialogState extends State<PinjamDialog> {
       ),
       actions: [
         OutlinedButton(
-          onPressed: () => Navigator.pop(context, false),
+          onPressed: _mengirim ? null : () => Navigator.pop(context, false),
           child: const Text('Batal'),
         ),
         ElevatedButton(
-          onPressed: () {
-            if (_formKey.currentState!.validate()) {
-              Navigator.pop(context, true);
-            }
-          },
+          onPressed: _mengirim ? null : _ajukan,
           style: ElevatedButton.styleFrom(
             backgroundColor: warnaUtama,
             foregroundColor: Colors.white,
           ),
-          child: const Text('Ajukan'),
+          child: _mengirim
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text('Ajukan'),
         ),
       ],
     );

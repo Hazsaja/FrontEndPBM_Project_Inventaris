@@ -36,6 +36,7 @@ function normalize_barang(array $row): array
         'kondisi_label' => $label,
         'stok_minimum'  => (int) ($row['stok_minimum'] ?? 1),
         'keterangan'    => (string) ($row['deskripsi'] ?? ''),
+        'gambar'        => (string) ($row['gambar'] ?? ''),
         'created_at'    => $row['created_at'] ?? null,
         'updated_at'    => $row['updated_at'] ?? null,
     ];
@@ -124,6 +125,36 @@ try {
     $method = api_method();
     // Semua endpoint barang hanya untuk pengguna yang sudah login.
     require_auth($pdo);
+
+    // Metadata untuk dropdown form barang (kategori, lokasi, laboratorium).
+    if ($method === 'GET' && ($_GET['action'] ?? '') === 'meta') {
+        $stmt = $pdo->prepare('SELECT id, nama FROM categories ORDER BY nama');
+        $stmt->execute();
+        $kategori = array_map(
+            static fn(array $r): array => ['id' => (int) $r['id'], 'nama' => (string) $r['nama']],
+            $stmt->fetchAll()
+        );
+
+        $stmt = $pdo->prepare('SELECT id, nama_lokasi AS nama FROM locations ORDER BY nama_lokasi');
+        $stmt->execute();
+        $lokasi = array_map(
+            static fn(array $r): array => ['id' => (int) $r['id'], 'nama' => (string) $r['nama']],
+            $stmt->fetchAll()
+        );
+
+        $stmt = $pdo->prepare('SELECT id, nama_lab AS nama FROM laboratorium ORDER BY nama_lab');
+        $stmt->execute();
+        $lab = array_map(
+            static fn(array $r): array => ['id' => (int) $r['id'], 'nama' => (string) $r['nama']],
+            $stmt->fetchAll()
+        );
+
+        json_success([
+            'kategori' => $kategori,
+            'lokasi'   => $lokasi,
+            'lab'      => $lab,
+        ]);
+    }
 
     switch ($method) {
         case 'GET':

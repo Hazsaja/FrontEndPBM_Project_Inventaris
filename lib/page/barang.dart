@@ -1,9 +1,14 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:inventaris_v_pbm/data/lokasi_repository.dart';
+import 'package:inventaris_v_pbm/data/app_exception.dart';
+import 'package:inventaris_v_pbm/data/barang_repository.dart';
+import 'package:inventaris_v_pbm/model/barang_model.dart';
 import 'package:inventaris_v_pbm/sidennavbar/customAppBar.dart';
 import 'package:inventaris_v_pbm/sidennavbar/sidebar.dart';
-import 'package:file_picker/file_picker.dart';
-import 'dart:typed_data';
+
+export 'package:inventaris_v_pbm/model/barang_model.dart' show ItemBarang;
 
 const Color warnaUtama = Color(0xFF1E3A8A);
 const Color warnaTulisan = Color(0xFF0F172A);
@@ -11,139 +16,7 @@ const Color warnaAbu = Color(0xFF64748B);
 const Color warnaGaris = Color(0xFFE2E8F0);
 const Color warnaLatar = Color(0xFFF1F5F9);
 
-class ItemBarang {
-  int id;
-  String kode;
-  String nama;
-  String kategori;
-  String lokasi;
-  String lab;
-  int stok;
-  String kondisi;
-  String deskripsi;
-  String gambar;
-  Uint8List? gambarBytes;
-
-  ItemBarang({
-    required this.id,
-    required this.kode,
-    required this.nama,
-    required this.kategori,
-    required this.lokasi,
-    required this.lab,
-    required this.stok,
-    required this.kondisi,
-    this.deskripsi = '',
-    this.gambar = '',
-    this.gambarBytes,
-  });
-}
-
-const List<String> daftarKategori = [
-  'Elektronik',
-  'Jaringan',
-  'Mikrokontroler',
-  'Sensor',
-];
-/// Lokasi diambil dari tabel `lokasi` (SQLite) supaya dropdown/filter Barang
-/// selalu sinkron dengan halaman Lokasi.
-List<String> get daftarLokasi => LokasiRepository.instance.names;
-const List<String> daftarLab = ['Laboratorium Informatika'];
 const List<String> daftarKondisi = ['Baik', 'Rusak Ringan', 'Rusak Berat'];
-
-final List<ItemBarang> dataBarang = [
-  ItemBarang(
-    id: 7,
-    kode: 'BRG-007',
-    nama: 'Kabel LAN UTP',
-    kategori: 'Jaringan',
-    lokasi: 'Lab Komputer 1',
-    lab: 'Laboratorium Informatika',
-    stok: 40,
-    kondisi: 'Baik',
-    deskripsi: 'Kabel jaringan siap pakai',
-    gambar:
-        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJDK2G8VNKW9sBDZdFumHKvXrlBGzhsyOHYhaBuPmWTw&s',
-  ),
-  ItemBarang(
-    id: 6,
-    kode: 'BRG-006',
-    nama: 'Breadboard',
-    kategori: 'Elektronik',
-    lokasi: 'Rak Komponen',
-    lab: 'Laboratorium Informatika',
-    stok: 0,
-    kondisi: 'Rusak Ringan',
-    deskripsi: 'Papan rangkaian tanpa solder',
-    gambar:
-        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSdWopusAudpCifim0_d90m9jMW-l-iCaoXoZSz_-tpGFAj4_UCRTTwwRzR&s=10',
-  ),
-  ItemBarang(
-    id: 5,
-    kode: 'BRG-005',
-    nama: 'Raspberry Pi Pico',
-    kategori: 'Mikrokontroler',
-    lokasi: 'Lemari Kit IoT',
-    lab: 'Laboratorium Informatika',
-    stok: 5,
-    kondisi: 'Rusak Berat',
-    deskripsi: 'Mini komputer untuk proyek IoT',
-    gambar:
-        'https://www.silverlineelectronics.in/cdn/shop/products/Raspberry-Pi-Pico-W_Raspberry-Pi-Boards-amp-Official-Accessories_51556_1.png?v=1656574153',
-  ),
-  ItemBarang(
-    id: 4,
-    kode: 'BRG-004',
-    nama: 'DHT 11',
-    kategori: 'Sensor',
-    lokasi: 'Rak Komponen',
-    lab: 'Laboratorium Informatika',
-    stok: 27,
-    kondisi: 'Baik',
-    deskripsi: 'Sensor untuk mendeteksi suhu',
-    gambar:
-        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWzhg5FQYeGG9WVjMkKAW-4WrAzhwm3HfdWdVjM9KUQQ&s=10',
-  ),
-  ItemBarang(
-    id: 3,
-    kode: 'BRG-003',
-    nama: 'Sensor Ultrasonik',
-    kategori: 'Sensor',
-    lokasi: 'Lemari Kit IoT',
-    lab: 'Laboratorium Informatika',
-    stok: 9,
-    kondisi: 'Rusak Ringan',
-    deskripsi: 'Mengukur jarak dengan gelombang ultrasonik',
-    gambar:
-        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT3_ZjDcznYcstRIYP8R9GNY_51Kee8RCmLMRmXM2bsqGulcxKnb7iLmsJm&s=10',
-  ),
-  ItemBarang(
-    id: 2,
-    kode: 'BRG-002',
-    nama: 'ESP32',
-    kategori: 'Mikrokontroler',
-    lokasi: 'Lemari Kit IoT',
-    lab: 'Laboratorium Informatika',
-    stok: 15,
-    kondisi: 'Baik',
-    deskripsi: 'Mikrokontroler dengan WiFi dan Bluetooth',
-    gambar:
-        'https://m.media-amazon.com/images/I/61MDW+U+rvL._AC_UF1000,1000_QL80_.jpg',
-  ),
-  ItemBarang(
-    id: 1,
-    kode: 'BRG-001',
-    nama: 'Arduino Uno',
-    kategori: 'Mikrokontroler',
-    lokasi: 'Rak Komponen',
-    lab: 'Laboratorium Informatika',
-    stok: 20,
-    kondisi: 'Rusak Berat',
-    deskripsi: 'Papan mikrokontroler untuk praktikum dasar',
-    gambar:
-        'https://upload.wikimedia.org/wikipedia/commons/3/38/Arduino_Uno_-_R3.jpg?utm_source=id.wikipedia.org&utm_campaign=index&utm_content=original',
-  ),
-];
 
 class Lencana extends StatelessWidget {
   final String teks;
@@ -375,6 +248,10 @@ class KartuFilter extends StatelessWidget {
   final VoidCallback onFilter;
   final VoidCallback onReset;
 
+  /// Opsi tambahan; bila null memakai daftar bawaan halaman Barang.
+  final List<String>? opsiKategori;
+  final List<String>? opsiLokasi;
+
   const KartuFilter({
     super.key,
     required this.cari,
@@ -386,6 +263,8 @@ class KartuFilter extends StatelessWidget {
     required this.onKondisi,
     required this.onFilter,
     required this.onReset,
+    this.opsiKategori,
+    this.opsiLokasi,
   });
 
   Widget _label(String teks, {double atas = 12}) {
@@ -400,11 +279,12 @@ class KartuFilter extends StatelessWidget {
 
   Widget _dropdown(String semua, String? nilai, List<String> opsi,
       ValueChanged<String?> onChanged) {
+    final String? aman = (nilai != null && opsi.contains(nilai)) ? nilai : null;
     return InputDecorator(
       decoration: dekorasi(''),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
-          value: nilai,
+          value: aman,
           isExpanded: true,
           isDense: true,
           items: [
@@ -440,11 +320,12 @@ class KartuFilter extends StatelessWidget {
     );
     final Widget fKategori = _kolom(
       'Kategori',
-      _dropdown('Semua Kategori', kategori, daftarKategori, onKategori),
+      _dropdown(
+          'Semua Kategori', kategori, opsiKategori ?? const <String>[], onKategori),
     );
     final Widget fLokasi = _kolom(
       'Lokasi',
-      _dropdown('Semua Lokasi', lokasi, daftarLokasi, onLokasi),
+      _dropdown('Semua Lokasi', lokasi, opsiLokasi ?? const <String>[], onLokasi),
     );
     final Widget fKondisi = _kolom(
       'Kondisi',
@@ -536,14 +417,17 @@ class _FormBarangState extends State<FormBarang> {
   late TextEditingController _kode;
   late TextEditingController _nama;
   late TextEditingController _stok;
+  late TextEditingController _satuan;
   late TextEditingController _deskripsi;
-  String? _kategori;
-  String? _lokasi;
-  String? _lab;
+  int? _kategoriId;
+  int? _lokasiId;
+  int? _labId;
   String _kondisi = 'Baik';
   String _linkLama = '';
   Uint8List? _bytes;
   String _namaFile = '';
+  bool _menyimpan = false;
+  String? _errorSimpan;
 
   @override
   void initState() {
@@ -552,13 +436,17 @@ class _FormBarangState extends State<FormBarang> {
     _kode = TextEditingController(text: b?.kode ?? '');
     _nama = TextEditingController(text: b?.nama ?? '');
     _stok = TextEditingController(text: b == null ? '' : '${b.stok}');
+    _satuan = TextEditingController(text: b?.satuan ?? 'unit');
     _deskripsi = TextEditingController(text: b?.deskripsi ?? '');
-    _kategori = b?.kategori;
-    _lokasi = b?.lokasi;
-    _lab = b?.lab;
+    _kategoriId = (b?.kategoriId ?? 0) > 0 ? b!.kategoriId : null;
+    _lokasiId = (b?.lokasiId ?? 0) > 0 ? b!.lokasiId : null;
+    _labId = b?.labId;
     _kondisi = b?.kondisi ?? 'Baik';
     _linkLama = b?.gambar ?? '';
     _bytes = b?.gambarBytes;
+    if (BarangRepository.instance.kategori.isEmpty) {
+      Future.microtask(BarangRepository.instance.fetch);
+    }
   }
 
   @override
@@ -566,6 +454,7 @@ class _FormBarangState extends State<FormBarang> {
     _kode.dispose();
     _nama.dispose();
     _stok.dispose();
+    _satuan.dispose();
     _deskripsi.dispose();
     super.dispose();
   }
@@ -618,14 +507,14 @@ class _FormBarangState extends State<FormBarang> {
     );
   }
 
-  Widget _dropdown(String? nilai, List<String> opsi, String pesan,
-      ValueChanged<String?> onChanged) {
-    return DropdownButtonFormField<String>(
+  Widget _dropdownId(int? nilai, List<BarangOption> opsi, String pesan,
+      ValueChanged<int?> onChanged) {
+    return DropdownButtonFormField<int>(
       value: nilai,
       isExpanded: true,
       decoration: dekorasi(''),
       items: opsi
-          .map((o) => DropdownMenuItem<String>(value: o, child: Text(o)))
+          .map((o) => DropdownMenuItem<int>(value: o.id, child: Text(o.nama)))
           .toList(),
       onChanged: onChanged,
       validator: (v) => v == null ? pesan : null,
@@ -637,24 +526,54 @@ class _FormBarangState extends State<FormBarang> {
     return null;
   }
 
-  void _simpan() {
-    if (_formKey.currentState!.validate()) {
-      Navigator.pop(
-        context,
-        ItemBarang(
-          id: widget.barang?.id ?? 0,
-          kode: _kode.text.trim(),
-          nama: _nama.text.trim(),
-          kategori: _kategori!,
-          lokasi: _lokasi!,
-          lab: _lab!,
-          stok: int.parse(_stok.text),
-          kondisi: _kondisi,
-          deskripsi: _deskripsi.text.trim(),
-          gambar: _linkLama,
-          gambarBytes: _bytes,
-        ),
-      );
+  Future<void> _simpan() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _menyimpan = true;
+      _errorSimpan = null;
+    });
+
+    final repo = BarangRepository.instance;
+    final barang = ItemBarang(
+      id: widget.barang?.id ?? 0,
+      kode: _kode.text.trim(),
+      nama: _nama.text.trim(),
+      kategori: repo.namaKategoriDari(_kategoriId!),
+      kategoriId: _kategoriId!,
+      lokasi: repo.namaLokasiDari(_lokasiId!),
+      lokasiId: _lokasiId!,
+      lab: repo.namaLabDari(_labId),
+      labId: _labId,
+      stok: int.parse(_stok.text.trim()),
+      satuan: _satuan.text.trim().isEmpty ? 'unit' : _satuan.text.trim(),
+      kondisi: _kondisi,
+      stokMinimum: widget.barang?.stokMinimum ?? 1,
+      deskripsi: _deskripsi.text.trim(),
+      gambar: _linkLama,
+      gambarBytes: _bytes,
+    );
+
+    try {
+      if (widget.barang == null) {
+        await repo.tambah(barang);
+      } else {
+        await repo.ubah(barang);
+      }
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } on AppException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _menyimpan = false;
+        _errorSimpan = e.message;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _menyimpan = false;
+        _errorSimpan = 'Gagal menyimpan barang: $e';
+      });
     }
   }
 
@@ -731,97 +650,126 @@ class _FormBarangState extends State<FormBarang> {
               ),
             ),
             const Divider(height: 1, color: warnaGaris),
-
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    children: [
-                      _dua(
-                        _field(
-                          'Kode Barang',
-                          TextFormField(
-                            controller: _kode,
-                            decoration: dekorasi('BRG-001'),
-                            validator: _wajib,
+                child: ListenableBuilder(
+                  listenable: BarangRepository.instance,
+                  builder: (context, _) {
+                    final repo = BarangRepository.instance;
+                    return Form(
+                      key: _formKey,
+                      child: Column(
+                        children: [
+                          _dua(
+                            _field(
+                              'Kode Barang',
+                              TextFormField(
+                                controller: _kode,
+                                decoration: dekorasi('BRG-001'),
+                                validator: _wajib,
+                              ),
+                            ),
+                            _field(
+                              'Nama Barang',
+                              TextFormField(
+                                controller: _nama,
+                                decoration: dekorasi('Nama Barang'),
+                                validator: _wajib,
+                              ),
+                            ),
                           ),
-                        ),
-                        _field(
-                          'Nama Barang',
-                          TextFormField(
-                            controller: _nama,
-                            decoration: dekorasi('Nama Barang'),
-                            validator: _wajib,
+                          _dua(
+                            _field(
+                              'Kategori',
+                              _dropdownId(
+                                  _kategoriId, repo.kategori, 'Pilih kategori',
+                                  (v) => setState(() => _kategoriId = v)),
+                            ),
+                            _field(
+                              'Lokasi',
+                              _dropdownId(
+                                  _lokasiId, repo.lokasi, 'Pilih lokasi',
+                                  (v) => setState(() => _lokasiId = v)),
+                            ),
                           ),
-                        ),
-                      ),
-                      _dua(
-                        _field(
-                          'Kategori',
-                          _dropdown(_kategori, daftarKategori, 'Pilih kategori',
-                              (v) => setState(() => _kategori = v)),
-                        ),
-                        _field(
-                          'Lokasi',
-                          _dropdown(_lokasi, daftarLokasi, 'Pilih lokasi',
-                              (v) => setState(() => _lokasi = v)),
-                        ),
-                      ),
-                      _dua(
-                        _field(
-                          'Laboratorium',
-                          _dropdown(_lab, daftarLab, 'Pilih laboratorium',
-                              (v) => setState(() => _lab = v)),
-                        ),
-                        _field(
-                          'Stok',
-                          TextFormField(
-                            controller: _stok,
-                            keyboardType: TextInputType.number,
-                            decoration: dekorasi('0'),
-                            validator: (v) {
-                              final n = int.tryParse(v ?? '');
-                              if (n == null || n < 0) {
-                                return 'Isi angka 0 atau lebih';
-                              }
-                              return null;
-                            },
+                          _dua(
+                            _field(
+                              'Laboratorium',
+                              _dropdownId(
+                                  _labId, repo.lab, 'Pilih laboratorium',
+                                  (v) => setState(() => _labId = v)),
+                            ),
+                            _field(
+                              'Stok',
+                              TextFormField(
+                                controller: _stok,
+                                keyboardType: TextInputType.number,
+                                decoration: dekorasi('0'),
+                                validator: (v) {
+                                  final n = int.tryParse(v ?? '');
+                                  if (n == null || n < 0) {
+                                    return 'Isi angka 0 atau lebih';
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      _dua(
-                        _field(
-                          'Kondisi',
-                          DropdownButtonFormField<String>(
-                            value: _kondisi,
-                            isExpanded: true,
-                            decoration: dekorasi(''),
-                            items: daftarKondisi
-                                .map((o) => DropdownMenuItem<String>(
-                                    value: o, child: Text(o)))
-                                .toList(),
-                            onChanged: (v) =>
-                                setState(() => _kondisi = v ?? 'Baik'),
+                          _dua(
+                            _field(
+                              'Satuan',
+                              TextFormField(
+                                controller: _satuan,
+                                decoration: dekorasi('unit'),
+                                validator: _wajib,
+                              ),
+                            ),
+                            _field(
+                              'Kondisi',
+                              DropdownButtonFormField<String>(
+                                value: _kondisi,
+                                isExpanded: true,
+                                decoration: dekorasi(''),
+                                items: daftarKondisi
+                                    .map((o) => DropdownMenuItem<String>(
+                                        value: o, child: Text(o)))
+                                    .toList(),
+                                onChanged: (v) =>
+                                    setState(() => _kondisi = v ?? 'Baik'),
+                              ),
+                            ),
                           ),
-                        ),
-                        _field('Upload Gambar', _uploadGambar()),
+                          _field('Upload Gambar', _uploadGambar()),
+                          _field(
+                            'Keterangan',
+                            TextFormField(
+                              controller: _deskripsi,
+                              maxLines: 4,
+                              decoration: dekorasi('Keterangan tambahan...'),
+                            ),
+                          ),
+                          if (_errorSimpan != null)
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEE2E2),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                _errorSimpan!,
+                                style: const TextStyle(
+                                    fontSize: 12.5, color: Color(0xFFB91C1C)),
+                              ),
+                            ),
+                        ],
                       ),
-                      _field(
-                        'Keterangan',
-                        TextFormField(
-                          controller: _deskripsi,
-                          maxLines: 4,
-                          decoration: dekorasi('Keterangan tambahan...'),
-                        ),
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
             ),
-
             const Divider(height: 1, color: warnaGaris),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -839,14 +787,23 @@ class _FormBarangState extends State<FormBarang> {
                   ),
                   const SizedBox(width: 12),
                   ElevatedButton(
-                    onPressed: _simpan,
+                    onPressed: _menyimpan ? null : _simpan,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: warnaUtama,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 24, vertical: 14),
                     ),
-                    child: const Text('Simpan'),
+                    child: _menyimpan
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('Simpan'),
                   ),
                 ],
               ),
@@ -866,6 +823,7 @@ class Barang extends StatefulWidget {
 }
 
 class _BarangState extends State<Barang> {
+  final BarangRepository _repo = BarangRepository.instance;
   final TextEditingController _cari = TextEditingController();
   String? _kategori;
   String? _lokasi;
@@ -877,14 +835,26 @@ class _BarangState extends State<Barang> {
   String? _fKondisi;
 
   @override
+  void initState() {
+    super.initState();
+    _repo.addListener(_onRepoChanged);
+    Future.microtask(_repo.fetch);
+  }
+
+  void _onRepoChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _repo.removeListener(_onRepoChanged);
     _cari.dispose();
     super.dispose();
   }
 
   List<ItemBarang> get _hasil {
     final String q = _fCari.toLowerCase();
-    return dataBarang.where((b) {
+    return _repo.semua.where((b) {
       final cocokCari = q.isEmpty ||
           b.nama.toLowerCase().contains(q) ||
           b.kode.toLowerCase().contains(q);
@@ -922,30 +892,36 @@ class _BarangState extends State<Barang> {
   }
 
   Future<void> _tambah() async {
-    final ItemBarang? hasil = await showDialog<ItemBarang>(
+    final bool? tersimpan = await showDialog<bool>(
       context: context,
       builder: (_) => const FormBarang(),
     );
-    if (hasil != null && mounted) {
-      setState(() {
-        hasil.id = DateTime.now().millisecondsSinceEpoch;
-        dataBarang.insert(0, hasil);
-      });
+    if (tersimpan == true && mounted) {
       _pesan('Barang berhasil ditambahkan');
     }
   }
 
   Future<void> _edit(ItemBarang lama) async {
-    final ItemBarang? hasil = await showDialog<ItemBarang>(
+    final bool? tersimpan = await showDialog<bool>(
       context: context,
       builder: (_) => FormBarang(barang: lama),
     );
-    if (hasil != null && mounted) {
-      setState(() {
-        final int i = dataBarang.indexWhere((b) => b.id == lama.id);
-        if (i != -1) dataBarang[i] = hasil;
-      });
+    if (tersimpan == true && mounted) {
       _pesan('Barang berhasil diperbarui');
+    }
+  }
+
+  Future<void> _hapus(ItemBarang b) async {
+    try {
+      await _repo.hapus(b.id);
+      if (!mounted) return;
+      _pesan('Barang berhasil dihapus');
+    } on AppException catch (e) {
+      if (!mounted) return;
+      _pesan(e.message);
+    } catch (e) {
+      if (!mounted) return;
+      _pesan('Gagal menghapus barang: $e');
     }
   }
 
@@ -976,8 +952,7 @@ class _BarangState extends State<Barang> {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(ctx);
-              setState(() => dataBarang.removeWhere((x) => x.id == b.id));
-              _pesan('Barang berhasil dihapus');
+              _hapus(b);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFDC2626),
@@ -1026,7 +1001,7 @@ class _BarangState extends State<Barang> {
           Text('${b.stok}',
               style: const TextStyle(fontWeight: FontWeight.bold)),
         ),
-        const DataCell(Text('Unit')),
+        DataCell(Text(b.satuan)),
         DataCell(lencanaKondisi(b.kondisi)),
         DataCell(lencanaStok(b.stok)),
         DataCell(
@@ -1057,6 +1032,8 @@ class _BarangState extends State<Barang> {
   @override
   Widget build(BuildContext context) {
     final List<ItemBarang> hasil = _hasil;
+    final bool memuat = _repo.isLoading && _repo.semua.isEmpty;
+    final String? error = _repo.error;
 
     return Scaffold(
       backgroundColor: warnaLatar,
@@ -1110,6 +1087,8 @@ class _BarangState extends State<Barang> {
               kategori: _kategori,
               lokasi: _lokasi,
               kondisi: _kondisi,
+              opsiKategori: _repo.namaKategori,
+              opsiLokasi: _repo.namaLokasi,
               onKategori: (v) => setState(() => _kategori = v),
               onLokasi: (v) => setState(() => _lokasi = v),
               onKondisi: (v) => setState(() => _kondisi = v),
@@ -1155,7 +1134,36 @@ class _BarangState extends State<Barang> {
                     ),
                   ),
                   const Divider(height: 1, color: warnaGaris),
-                  if (hasil.isEmpty)
+                  if (memuat)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 48),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (error != null && _repo.semua.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 32, horizontal: 16),
+                      child: Center(
+                        child: Column(
+                          children: [
+                            const Icon(Icons.cloud_off_outlined,
+                                size: 48, color: Color(0xFF94A3B8)),
+                            const SizedBox(height: 8),
+                            Text(
+                              error,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: warnaAbu),
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              onPressed: _repo.fetch,
+                              child: const Text('Coba lagi'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else if (hasil.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 48),
                       child: Center(
