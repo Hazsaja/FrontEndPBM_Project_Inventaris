@@ -16,6 +16,7 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _loading = false;
   String? _errorMessage;
 
   @override
@@ -25,21 +26,28 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     setState(() => _errorMessage = null);
     if (!_formKey.currentState!.validate()) return;
 
+    setState(() => _loading = true);
     try {
-      final account = AuthService.instance.login(
+      final account = await AuthService.instance.login(
         _emailController.text,
         _passwordController.text,
       );
+      if (!mounted) return;
       Navigator.of(context).pushNamedAndRemoveUntil(
         homeRouteFor(account.role),
         (route) => false,
       );
     } on AppException catch (e) {
+      if (!mounted) return;
       setState(() => _errorMessage = e.message);
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -164,7 +172,7 @@ class _LoginPageState extends State<LoginPage> {
                                 width: double.infinity,
                                 height: 48,
                                 child: FilledButton(
-                                  onPressed: _submit,
+                                  onPressed: _loading ? null : _submit,
                                   style: FilledButton.styleFrom(
                                     backgroundColor: kPrimaryBlue,
                                     foregroundColor: Colors.white,
@@ -172,13 +180,22 @@ class _LoginPageState extends State<LoginPage> {
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
-                                  child: const Text(
-                                    'Login',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
+                                  child: _loading
+                                      ? const SizedBox(
+                                          width: 20,
+                                          height: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : const Text(
+                                          'Login',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
                                 ),
                               ),
                             ],
