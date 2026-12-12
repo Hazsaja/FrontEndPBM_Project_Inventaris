@@ -1,90 +1,129 @@
-# API Data Barang / Alat Lab — Anggota 1
+# API Inventaris Lab — simlab.db
 
-Backend PHP + PDO untuk modul Data Barang. **Tidak mengubah kode Flutter**; API ini berjalan terpisah di XAMPP.
+Backend PHP untuk aplikasi Flutter Inventaris Lab. Sumber data utama adalah
+**`api/data/simlab.db`** (SQLite), bukan MySQL lagi.
 
 ## 1. Teknologi
-- PHP 8.5.2
-- **PDO (PHP Data Objects)** + driver `pdo_mysql` (ekstensi bawaan PHP, tanpa Composer)
-- MariaDB 10.4.28 (XAMPP)
-- Apache XAMPP
+
+- PHP 8.x dengan ekstensi `pdo_sqlite`
+- Database SQLite: `api/data/simlab.db`
 - Format data: JSON
 
-## 2. Menyiapkan database
-Database `inventaris_lab` yang sudah ada di XAMPP **tidak dipakai** (skemanya berbeda). Buat database baru:
+## 2. Menjalankan API
+
+Dari root proyek (folder yang berisi `api/`):
 
 ```bash
-/Applications/XAMPP/xamppfiles/bin/mysql -u root \
-  -e "CREATE DATABASE IF NOT EXISTS inventaris_lab_pbm CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-
-/Applications/XAMPP/xamppfiles/bin/mysql -u root inventaris_lab_pbm \
-  < lib/data/inventaris_lab.sql
+php -S 127.0.0.1:8000 -t .
 ```
 
-Isi: 6 tabel (`kategori`, `lokasi`, `users`, `barang`, `permintaan`, `detail_permintaan`) + 2 view. Seed awal: 5 kategori, 5 lokasi, 1 user admin.
+Alamat dasar API: `http://127.0.0.1:8000/api`
 
-Kredensial default bisa diubah lewat environment variable `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`.
+Cek koneksi:
 
-## 3. Mengakses API
-Pastikan Apache XAMPP berjalan, lalu buka:
-
-```
-http://localhost/FrontEndPBM_Project_Inventaris/api/index.php
-http://localhost/FrontEndPBM_Project_Inventaris/api/barang.php
+```bash
+curl http://127.0.0.1:8000/api/index.php
 ```
 
-## 4. Endpoint `barang.php`
+Lokasi database bisa diubah lewat environment variable `DB_PATH`:
+
+```bash
+DB_PATH=/path/ke/simlab.db php -S 127.0.0.1:8000 -t .
+```
+
+## 3. Menghubungkan aplikasi Flutter
+
+Base URL default aplikasi: `http://localhost:8000/api`.
+
+Override saat menjalankan aplikasi:
+
+```bash
+# Windows / web / iOS simulator
+flutter run --dart-define=API_BASE_URL=http://localhost:8000/api
+
+# Android emulator
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api
+```
+
+## 4. Autentikasi
+
+Login memeriksa password dengan `password_verify()` terhadap hash bcrypt di
+tabel `users`. API mengembalikan token acak; yang disimpan di database hanya
+hash SHA-256 token tersebut (tabel `tokens`). Kirim token pada request
+berikutnya:
+
+```
+Authorization: Bearer <token>
+```
 
 | Method | URL | Fungsi |
 |---|---|---|
-| GET | `/api/barang.php` | Daftar barang |
-| GET | `/api/barang.php?kategori_id=3&lokasi_id=4&q=esp` | Filter kategori, lokasi, dan kata kunci |
-| GET | `/api/barang.php?id=1` | Detail + info ketersediaan stok |
+| POST | `/api/auth.php?action=login` | Login, mengembalikan user + token |
+| GET | `/api/auth.php?action=me` | Data user dari token |
+| POST | `/api/auth.php?action=logout` | Hapus token aktif |
+| POST | `/api/auth.php?action=update-profile` | Ubah profil sendiri |
+| POST | `/api/auth.php?action=change-password` | Ubah password sendiri |
+
+Contoh login:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/auth.php?action=login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"admin@simlab.com","password":"admin123"}'
+```
+
+Akun demo di database: `admin@simlab.com`, `laboran@simlab.com`,
+`mahasiswa@simlab.com`. Password awal akun demo sudah di-hash bcrypt.
+
+## 5. Data user (khusus admin)
+
+| Method | URL | Fungsi |
+|---|---|---|
+| GET | `/api/users.php` | Daftar user (filter `role`, `q`) |
+| POST | `/api/users.php` | Tambah user |
+| PUT | `/api/users.php?id=1` | Ubah user |
+| PATCH | `/api/users.php?action=reset-password&id=1` | Reset password |
+| DELETE | `/api/users.php?id=1` | Hapus user |
+
+Role yang valid: `admin`, `laboran`, `mahasiswa`. Di Flutter, role `laboran`
+dipetakan ke enum `aslab` dengan label "Laboran (Asisten Lab)".
+
+## 6. Data barang
+
+Endpoint tetap memakai kontrak JSON lama, tetapi tabelnya sudah dipetakan ke
+skema `simlab.db`:
+
+| Field API | Kolom database |
+|---|---|
+| `kategori_id` | `items.id_kategori` |
+| `lokasi_id` | `items.id_lokasi` |
+| `keterangan` | `items.deskripsi` |
+| `lab_id` | `items.id_lab` |
+
+| Method | URL | Fungsi |
+|---|---|---|
+| GET | `/api/barang.php` | Daftar barang (filter `kategori_id`, `lokasi_id`, `lab_id`, `q`) |
+| GET | `/api/barang.php?id=1` | Detail + ketersediaan stok |
 | POST | `/api/barang.php` | Tambah barang |
 | PUT | `/api/barang.php?id=1` | Ubah barang |
 | DELETE | `/api/barang.php?id=1` | Hapus barang |
 
-### Field
-| Field | Tipe | Wajib | Keterangan |
-|---|---|---|---|
-| `kode_barang` | string(30) | ya | Unik |
-| `nama_barang` | string(150) | ya | |
-| `kategori_id` | int | ya | FK ke `kategori` |
-| `lokasi_id` | int | ya | FK ke `lokasi` |
-| `stok` | int ≥ 0 | tidak | Default 0 |
-| `satuan` | string(20) | tidak | Default `unit` |
-| `kondisi` | `bagus` / `rusak` | tidak | Default `bagus` |
-| `stok_minimum` | int ≥ 0 | tidak | Default 1 |
-| `keterangan` | text | tidak | |
+Kondisi yang diterima: `baik`, `rusak ringan`, `rusak berat`. Nilai lama
+`bagus` dan `rusak` masih diterima sebagai alias.
 
-### Contoh request
-```bash
-# Tambah
-curl -X POST http://localhost/FrontEndPBM_Project_Inventaris/api/barang.php \
-  -H 'Content-Type: application/json' \
-  -d '{"kode_barang":"BRG-008","nama_barang":"Arduino Nano","kategori_id":3,"lokasi_id":4,"stok":10,"satuan":"unit","kondisi":"bagus","stok_minimum":2,"keterangan":"Alat praktikum"}'
+Perhitungan ketersediaan memakai tabel `peminjaman`:
 
-# Ubah
-curl -X PUT http://localhost/FrontEndPBM_Project_Inventaris/api/barang.php?id=1 \
-  -H 'Content-Type: application/json' \
-  -d '{"kode_barang":"BRG-001","nama_barang":"Arduino Uno R3","kategori_id":3,"lokasi_id":4,"stok":18,"satuan":"unit","kondisi":"bagus","stok_minimum":3,"keterangan":"Diperbarui"}'
+- `dipesan`: status `pending`
+- `dipinjam`: status `disetujui`
+- `selesai`: status `dikembalikan`
+- `tersedia`: `stok - dipesan - dipinjam`
 
-# Detail
-curl http://localhost/FrontEndPBM_Project_Inventaris/api/barang.php?id=1
+## 7. Aturan bisnis
 
-# Hapus
-curl -X DELETE http://localhost/FrontEndPBM_Project_Inventaris/api/barang.php?id=1
-```
-
-## 5. Ketersediaan stok
-Endpoint detail mengembalikan:
-- `stok`: stok fisik di tabel `barang` (sudah dikurangi trigger saat status `sedang_dipinjam`, dan ditambah kembali saat `selesai`)
-- `dipesan`: jumlah barang pada permintaan berstatus `menunggu` / `disetujui`
-- `dipinjam`: jumlah barang pada permintaan berstatus `sedang_dipinjam`
-- `tersedia`: `max(0, stok - dipesan)`
-- `status_stok`: `Habis` / `Stok Minimum` / `Aman` berdasarkan `stok_minimum`
-
-## 6. Aturan bisnis
-- Kode barang tidak boleh duplikat (HTTP 409).
-- `kategori_id` dan `lokasi_id` harus ada di tabel master (HTTP 404).
-- Barang yang masih dipakai di `detail_permintaan` tidak bisa dihapus (HTTP 409).
-- Semua query memakai **prepared statement PDO**.
+- Email dan NPM/NIDN unik (HTTP 409).
+- User yang masih punya riwayat peminjaman tidak bisa dihapus.
+- Admin tidak bisa menghapus akunnya sendiri.
+- Reset password mencabut semua token user tersebut.
+- Ganti password mencabut token user di perangkat lain.
+- Semua query memakai prepared statement PDO.
+- Password tidak pernah dikembalikan di respons API.

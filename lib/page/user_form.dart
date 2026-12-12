@@ -45,6 +45,7 @@ class _UserFormPageState extends State<UserFormPage> {
   late final TextEditingController _roleController;
   late UserRole _role;
   bool _obscurePassword = true;
+  bool _saving = false;
   String? _errorMessage;
 
   bool get _isEdit => widget.account != null;
@@ -94,7 +95,7 @@ class _UserFormPageState extends State<UserFormPage> {
     return Validators.angkatan(value);
   }
 
-  void _save() {
+  Future<void> _save() async {
     setState(() => _errorMessage = null);
     if (!_formKey.currentState!.validate()) return;
 
@@ -102,11 +103,12 @@ class _UserFormPageState extends State<UserFormPage> {
     final password = _passwordController.text;
     var result = 'update';
 
+    setState(() => _saving = true);
     try {
       final account = widget.account;
       if (account == null) {
         final isMahasiswa = _role == UserRole.mahasiswa;
-        repository.create(
+        await repository.create(
           nama: _namaController.text,
           npmNidn: _npmController.text,
           email: _emailController.text,
@@ -117,7 +119,7 @@ class _UserFormPageState extends State<UserFormPage> {
           noHp: _noHpController.text,
         );
       } else {
-        var updated = account.copyWith(
+        final updated = account.copyWith(
           nama: _namaController.text.trim(),
           npmNidn: _npmController.text.trim(),
           email: _emailController.text.trim(),
@@ -126,15 +128,21 @@ class _UserFormPageState extends State<UserFormPage> {
           angkatan: _angkatanController.text.trim(),
           noHp: _noHpController.text.trim(),
         );
+        await repository.save(updated);
         if (password.isNotEmpty) {
-          updated = repository.withPassword(updated, password);
+          await repository.resetPassword(account.id, password);
           result = 'reset';
         }
-        repository.save(updated);
       }
+      if (!mounted) return;
       Navigator.of(context).pop(result);
     } on AppException catch (e) {
+      if (!mounted) return;
       setState(() => _errorMessage = e.message);
+    } finally {
+      if (mounted) {
+        setState(() => _saving = false);
+      }
     }
   }
 
@@ -354,13 +362,22 @@ class _UserFormPageState extends State<UserFormPage> {
                     child: SizedBox(
                       height: 48,
                       child: ElevatedButton(
-                        onPressed: _save,
+                        onPressed: _saving ? null : _save,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _warnaUtama,
                           foregroundColor: Colors.white,
                           minimumSize: const Size(0, 48),
                         ),
-                        child: const Text('Simpan'),
+                        child: _saving
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Simpan'),
                       ),
                     ),
                   ),

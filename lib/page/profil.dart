@@ -53,6 +53,8 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _obscureOld = true;
   bool _obscureNew = true;
   bool _obscureConfirm = true;
+  bool _savingProfile = false;
+  bool _savingPassword = false;
 
   @override
   void initState() {
@@ -94,7 +96,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  void _saveProfile() {
+  Future<void> _saveProfile() async {
     if (!_profileFormKey.currentState!.validate()) return;
 
     final user = AuthService.instance.currentUser;
@@ -103,39 +105,51 @@ class _ProfilePageState extends State<ProfilePage> {
       return;
     }
 
+    setState(() => _savingProfile = true);
     try {
       // NPM/NIDN dan password sengaja tidak ikut diubah di sini.
-      UserRepository.instance.save(
-        user.copyWith(
-          nama: _namaController.text.trim(),
-          email: _emailController.text.trim(),
-          noHp: _noHpController.text.trim(),
-          kelas: _kelasController.text.trim(),
-          angkatan: _angkatanController.text.trim(),
-        ),
+      await AuthService.instance.updateProfile(
+        nama: _namaController.text,
+        email: _emailController.text,
+        noHp: _noHpController.text,
+        kelas: _kelasController.text,
+        angkatan: _angkatanController.text,
       );
+      if (!mounted) return;
       setState(() {});
       _showMessage('Profil berhasil disimpan.');
     } on AppException catch (e) {
+      if (!mounted) return;
       _showMessage(e.message);
+    } finally {
+      if (mounted) {
+        setState(() => _savingProfile = false);
+      }
     }
   }
 
-  void _updatePassword() {
+  Future<void> _updatePassword() async {
     if (!_passwordFormKey.currentState!.validate()) return;
 
+    setState(() => _savingPassword = true);
     try {
-      AuthService.instance.changePassword(
+      await AuthService.instance.changePassword(
         oldPassword: _oldPasswordController.text,
         newPassword: _newPasswordController.text,
       );
+      if (!mounted) return;
       _oldPasswordController.clear();
       _newPasswordController.clear();
       _confirmPasswordController.clear();
       setState(() {});
       _showMessage('Password berhasil diubah.');
     } on AppException catch (e) {
+      if (!mounted) return;
       _showMessage(e.message);
+    } finally {
+      if (mounted) {
+        setState(() => _savingPassword = false);
+      }
     }
   }
 
@@ -179,13 +193,22 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
               ElevatedButton(
-                onPressed: _saveProfile,
+                onPressed: _savingProfile ? null : _saveProfile,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _warnaUtama,
                   foregroundColor: Colors.white,
                   minimumSize: const Size(0, 48),
                 ),
-                child: const Text('Simpan Profil'),
+                child: _savingProfile
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Simpan Profil'),
               ),
             ],
           ),
@@ -384,13 +407,22 @@ class _ProfilePageState extends State<ProfilePage> {
                 SizedBox(
                   height: 48,
                   child: ElevatedButton(
-                    onPressed: _updatePassword,
+                    onPressed: _savingPassword ? null : _updatePassword,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _warnaUtama,
                       foregroundColor: Colors.white,
                       minimumSize: const Size(0, 48),
                     ),
-                    child: const Text('Update Password'),
+                    child: _savingPassword
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('Update Password'),
                   ),
                 ),
               ],
