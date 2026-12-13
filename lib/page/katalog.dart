@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../sidennavbar/customAppBar.dart';
+import '../auth/auth_service.dart';
+import '../sidennavbar/current_user_app_bar.dart';
 import 'barang.dart';
 
 class MyDrawerMahasiswa extends StatelessWidget {
@@ -135,6 +136,7 @@ class MyDrawerMahasiswa extends StatelessWidget {
                   ),
                 ),
                 onTap: () {
+                  AuthService.instance.logout();
                   Navigator.of(context).pushReplacementNamed('login.dart');
                 },
               ),
@@ -266,7 +268,7 @@ class _KatalogState extends State<Katalog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           GambarBarang(
-            url: b.gambar,
+            url: b.gambarUrl ?? '',
             lebar: double.infinity,
             tinggi: 120,
             radius: 0,
@@ -377,11 +379,7 @@ class _KatalogState extends State<Katalog> {
 
     return Scaffold(
       backgroundColor: warnaLatar,
-      appBar: CustomAppBar(
-        userName: 'Mahasiswa Demo',
-        userRole: 'Mahasiswa',
-        userInitials: 'MA',
-      ),
+      appBar: currentUserAppBar(),
       drawer: MyDrawerMahasiswa(currentroute: 'katalog.dart'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -407,6 +405,8 @@ class _KatalogState extends State<Katalog> {
               kategori: _kategori,
               lokasi: _lokasi,
               kondisi: _kondisi,
+              kategoriOptions:
+                  dataBarang.map((barang) => barang.kategori).toSet().toList(),
               onKategori: (v) => setState(() => _kategori = v),
               onLokasi: (v) => setState(() => _lokasi = v),
               onKondisi: (v) => setState(() => _kondisi = v),

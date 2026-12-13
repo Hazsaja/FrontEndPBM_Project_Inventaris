@@ -39,6 +39,38 @@ class UsersPage extends StatefulWidget {
 
 class _UsersPageState extends State<UsersPage> {
   final _searchController = TextEditingController();
+  final List<UserAccount> _accounts = [];
+  bool _loading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _errorMessage = null;
+    });
+    try {
+      final accounts = await UserRepository.instance.fetchAll();
+      if (!mounted) return;
+      setState(() {
+        _accounts
+          ..clear()
+          ..addAll(accounts);
+        _loading = false;
+      });
+    } on AppException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.message;
+        _loading = false;
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -50,7 +82,7 @@ class _UsersPageState extends State<UsersPage> {
   /// yang diminta yang bisa tampil di kedua tab.
   List<UserAccount> _usersFor(UserRole role) {
     final query = _searchController.text.trim().toLowerCase();
-    return UserRepository.instance.users.where((user) {
+    return _accounts.where((user) {
       final matchesRole = user.role == role;
       final matchesQuery = query.isEmpty ||
           user.nama.toLowerCase().contains(query) ||
@@ -74,7 +106,8 @@ class _UsersPageState extends State<UsersPage> {
       MaterialPageRoute(builder: (_) => UserFormPage(account: account)),
     );
     if (saved != null && mounted) {
-      setState(() {});
+      await _load();
+      if (!mounted) return;
       if (account == null) {
         _showMessage('User berhasil ditambahkan.');
       } else if (saved == 'reset') {
@@ -135,10 +168,13 @@ class _UsersPageState extends State<UsersPage> {
 
     if (confirmed != true || !mounted) return;
     try {
-      UserRepository.instance.delete(account.id);
-      setState(() {});
+      await UserRepository.instance.delete(account.id);
+      if (!mounted) return;
+      await _load();
+      if (!mounted) return;
       _showMessage('User berhasil dihapus.');
     } on AppException catch (e) {
+      if (!mounted) return;
       _showMessage(e.message);
     }
   }
@@ -243,12 +279,19 @@ class _UsersPageState extends State<UsersPage> {
               ],
             ),
             Expanded(
-              child: TabBarView(
-                children: [
-                  daftarTab(UserRole.mahasiswa),
-                  daftarTab(UserRole.aslab),
-                ],
-              ),
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _errorMessage != null
+                      ? _ErrorState(
+                          message: _errorMessage!,
+                          onRetry: _load,
+                        )
+                      : TabBarView(
+                          children: [
+                            daftarTab(UserRole.mahasiswa),
+                            daftarTab(UserRole.aslab),
+                          ],
+                        ),
             ),
           ],
         ),
@@ -431,6 +474,43 @@ class _KosongState extends StatelessWidget {
             style: const TextStyle(color: kTextMuted),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ErrorState extends StatelessWidget {
+  const _ErrorState({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off_outlined, size: 40, color: kTextMuted),
+            const SizedBox(height: 10),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: kTextMuted),
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton(
+              onPressed: onRetry,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _warnaUtama,
+                side: const BorderSide(color: _warnaUtama),
+              ),
+              child: const Text('Coba lagi'),
+            ),
+          ],
+        ),
       ),
     );
   }

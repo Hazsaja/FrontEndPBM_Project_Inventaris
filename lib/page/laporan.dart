@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:inventaris_v_pbm/auth/form_widgets.dart';
+import 'package:inventaris_v_pbm/data/kategori_api_service.dart';
 import 'package:inventaris_v_pbm/data/peminjaman_repository.dart';
 import 'package:inventaris_v_pbm/page/barang.dart'
-    show ItemBarang, dataBarang, daftarKategori, daftarLokasi;
+    show ItemBarang, dataBarang, daftarLokasi;
 import 'package:inventaris_v_pbm/sidennavbar/current_user_app_bar.dart';
 import 'package:inventaris_v_pbm/sidennavbar/sidebar.dart';
 import 'package:inventaris_v_pbm/widgets/peminjaman_widgets.dart';
@@ -57,6 +58,26 @@ class _LaporanPageState extends State<LaporanPage> {
   String? _kategori;
   String? _lokasi;
   _Hasil? _hasil;
+  List<String> _kategoriOptions = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _muatKategori();
+  }
+
+  Future<void> _muatKategori() async {
+    try {
+      final categories = await KategoriApiService.instance.getAll();
+      if (mounted) {
+        setState(() {
+          _kategoriOptions = categories.map((category) => category.nama).toList();
+        });
+      }
+    } on KategoriApiException {
+      // Keep the report usable if the category service is temporarily offline.
+    }
+  }
 
   bool _cocokBarang(ItemBarang b) =>
       (_kategori == null || b.kategori == _kategori) &&
@@ -327,7 +348,7 @@ class _LaporanPageState extends State<LaporanPage> {
             _tanggal('Tanggal Akhir', _akhir, (d) => _akhir = d),
           ),
           const SizedBox(height: 12),
-          _dropdown('Kategori Barang', 'Semua Kategori', daftarKategori,
+          _dropdown('Kategori Barang', 'Semua Kategori', _kategoriOptions,
               _kategori, (v) => _kategori = v),
           const SizedBox(height: 12),
           _dropdown('Lokasi Penyimpanan', 'Semua Lokasi', daftarLokasi,

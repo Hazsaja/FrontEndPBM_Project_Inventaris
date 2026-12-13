@@ -55,12 +55,18 @@ class MyApp extends StatelessWidget {
               access: PageAccess.adminOnly,
               child: const AdminDashboardPage(),
             ),
-        'barang.dart': (context) => Barang(),
+        'barang.dart': (context) => const RoleGuard(
+              access: PageAccess.adminOnly,
+              child: Barang(),
+            ),
         'lokasi.dart': (context) => RoleGuard(
               access: PageAccess.adminOnly,
               child: const LocationLab(),
             ),
-        'katalog.dart': (context) => Katalog(),
+        'katalog.dart': (context) => const RoleGuard(
+              access: PageAccess.userOnly,
+              child: Katalog(),
+            ),
         'kategori.dart': (context) => KategoriPage(),
         'users.dart': (context) => RoleGuard(
               access: PageAccess.adminOnly,

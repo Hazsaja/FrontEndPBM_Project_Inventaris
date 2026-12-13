@@ -45,6 +45,7 @@ class _UserFormPageState extends State<UserFormPage> {
   late final TextEditingController _roleController;
   late UserRole _role;
   bool _obscurePassword = true;
+  bool _saving = false;
   String? _errorMessage;
 
   bool get _isEdit => widget.account != null;
@@ -94,7 +95,7 @@ class _UserFormPageState extends State<UserFormPage> {
     return Validators.angkatan(value);
   }
 
-  void _save() {
+  Future<void> _save() async {
     setState(() => _errorMessage = null);
     if (!_formKey.currentState!.validate()) return;
 
@@ -102,11 +103,12 @@ class _UserFormPageState extends State<UserFormPage> {
     final password = _passwordController.text;
     var result = 'update';
 
+    setState(() => _saving = true);
     try {
       final account = widget.account;
+      final isMahasiswa = _role == UserRole.mahasiswa;
       if (account == null) {
-        final isMahasiswa = _role == UserRole.mahasiswa;
-        repository.create(
+        await repository.create(
           nama: _namaController.text,
           npmNidn: _npmController.text,
           email: _emailController.text,
@@ -117,24 +119,30 @@ class _UserFormPageState extends State<UserFormPage> {
           noHp: _noHpController.text,
         );
       } else {
-        var updated = account.copyWith(
+        final updated = account.copyWith(
           nama: _namaController.text.trim(),
           npmNidn: _npmController.text.trim(),
           email: _emailController.text.trim(),
           role: account.role,
-          kelas: _kelasController.text.trim(),
-          angkatan: _angkatanController.text.trim(),
+          kelas: isMahasiswa ? _kelasController.text.trim() : '',
+          angkatan: isMahasiswa ? _angkatanController.text.trim() : '',
           noHp: _noHpController.text.trim(),
         );
+        await repository.save(updated);
         if (password.isNotEmpty) {
-          updated = repository.withPassword(updated, password);
+          await repository.resetPassword(account.id, password);
           result = 'reset';
         }
-        repository.save(updated);
       }
+      if (!mounted) return;
       Navigator.of(context).pop(result);
     } on AppException catch (e) {
+      if (!mounted) return;
       setState(() => _errorMessage = e.message);
+    } finally {
+      if (mounted) {
+        setState(() => _saving = false);
+      }
     }
   }
 
@@ -275,7 +283,14 @@ class _UserFormPageState extends State<UserFormPage> {
                                   ),
                               ],
                               onChanged: (value) {
-                                if (value != null) setState(() => _role = value);
+                                if (value == null) return;
+                                setState(() {
+                                  _role = value;
+                                  if (value != UserRole.mahasiswa) {
+                                    _kelasController.clear();
+                                    _angkatanController.clear();
+                                  }
+                                });
                               },
                             ),
                           ),
@@ -286,6 +301,7 @@ class _UserFormPageState extends State<UserFormPage> {
                       'Kelas',
                       TextFormField(
                         controller: _kelasController,
+                        enabled: _role == UserRole.mahasiswa,
                         cursorColor: _warnaUtama,
                         decoration: _dekorasi(hintText: 'TI-3A'),
                         validator: _validateKelas,
@@ -303,6 +319,7 @@ class _UserFormPageState extends State<UserFormPage> {
                       'Angkatan',
                       TextFormField(
                         controller: _angkatanController,
+                        enabled: _role == UserRole.mahasiswa,
                         keyboardType: TextInputType.number,
                         cursorColor: _warnaUtama,
                         decoration: _dekorasi(hintText: '2021'),
@@ -354,13 +371,22 @@ class _UserFormPageState extends State<UserFormPage> {
                     child: SizedBox(
                       height: 48,
                       child: ElevatedButton(
-                        onPressed: _save,
+                        onPressed: _saving ? null : _save,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _warnaUtama,
                           foregroundColor: Colors.white,
                           minimumSize: const Size(0, 48),
                         ),
-                        child: const Text('Simpan'),
+                        child: _saving
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Simpan'),
                       ),
                     ),
                   ),

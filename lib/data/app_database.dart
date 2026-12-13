@@ -10,10 +10,14 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart'
 /// Database lokal aplikasi.
 ///
 /// Skema di bawah adalah terjemahan SQLite dari `lib/data/inventaris_lab.sql`
-/// (dump MariaDB). File `.sql` aslinya tidak bisa dijalankan langsung oleh
-/// SQLite karena memakai sintaks MySQL (ENGINE, ENUM, trigger, view), jadi
-/// tabel yang dipakai aplikasi dibuat ulang di sini dan data awalnya
-/// (kategori + lokasi) disalin dari dump tersebut.
+/// (dump MariaDB) untuk data master seperti kategori dan lokasi. File `.sql`
+/// aslinya tidak bisa dijalankan langsung oleh SQLite karena memakai sintaks
+/// MySQL (ENGINE, ENUM, trigger, view), jadi tabel yang dipakai aplikasi
+/// dibuat ulang di sini dan data awalnya (kategori + lokasi) disalin dari
+/// dump tersebut.
+///
+/// Data user dan peminjaman sekarang dibaca dari API (`api/data/simlab.db`),
+/// sehingga tabel `users` lokal tidak lagi dibuat.
 ///
 /// Catatan: file `.sql` tetap disimpan sebagai dokumentasi sumber data,
 /// bukan sebagai database yang dibaca saat runtime.
@@ -150,21 +154,6 @@ class AppDatabase {
     )
     ''',
     '''
-    CREATE TABLE users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      nama_lengkap TEXT NOT NULL,
-      npm_nidn TEXT NOT NULL UNIQUE,
-      password_hash TEXT NOT NULL,
-      role TEXT NOT NULL DEFAULT 'mahasiswa'
-          CHECK (role IN ('admin', 'aslab', 'mahasiswa')),
-      kelas TEXT,
-      angkatan INTEGER,
-      no_hp TEXT,
-      created_at TEXT NOT NULL DEFAULT (datetime('now')),
-      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-    )
-    ''',
-    '''
     CREATE TABLE barang (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       kode_barang TEXT NOT NULL UNIQUE,
@@ -186,8 +175,9 @@ class AppDatabase {
     '''
     CREATE TABLE permintaan (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      mahasiswa_id INTEGER NOT NULL
-          REFERENCES users (id) ON UPDATE CASCADE,
+      -- ID user mengacu ke tabel users di database API (simlab.db),
+      -- bukan tabel lokal, jadi tidak memakai FOREIGN KEY.
+      mahasiswa_id INTEGER NOT NULL,
       keperluan TEXT NOT NULL
           CHECK (keperluan IN ('praktikum', 'tugas_akhir', 'penelitian', 'lainnya')),
       status TEXT NOT NULL DEFAULT 'menunggu'
