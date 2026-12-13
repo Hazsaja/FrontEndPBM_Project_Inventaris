@@ -51,66 +51,69 @@ class MyApp extends StatelessWidget {
         //jangan lupa masukin diroute sesuai contoh.
         //untuk nama kayak main.dart itu bisa lihat di sidebar.dart
         'login.dart': (context) => LoginPage(),
-        'main.dart': (context) => RoleGuard(
-              access: PageAccess.adminOnly,
-              child: const AdminDashboardPage(),
+        'main.dart': (context) => const RoleGuard(
+              access: PageAccess.staffOnly,
+              child: AdminDashboardPage(),
             ),
         'barang.dart': (context) => const RoleGuard(
-              access: PageAccess.adminOnly,
+              access: PageAccess.staffOnly,
               child: Barang(),
             ),
-        'lokasi.dart': (context) => RoleGuard(
-              access: PageAccess.adminOnly,
-              child: const LocationLab(),
+        'lokasi.dart': (context) => const RoleGuard(
+              access: PageAccess.staffOnly,
+              child: LocationLab(),
             ),
         'katalog.dart': (context) => const RoleGuard(
-              access: PageAccess.userOnly,
+              access: PageAccess.mahasiswaOnly,
               child: Katalog(),
             ),
-        'kategori.dart': (context) => KategoriPage(),
-        'users.dart': (context) => RoleGuard(
+        'kategori.dart': (context) => const RoleGuard(
+              access: PageAccess.staffOnly,
+              child: KategoriPage(),
+            ),
+        'users.dart': (context) => const RoleGuard(
               access: PageAccess.adminOnly,
-              child: const UsersPage(),
+              child: UsersPage(),
             ),
-        'profil_admin.dart': (context) => RoleGuard(
-              access: PageAccess.adminOnly,
-              child: const ProfilePage(currentRoute: 'profil_admin.dart'),
+        'profil_admin.dart': (context) => const RoleGuard(
+              access: PageAccess.staffOnly,
+              child: ProfilePage(currentRoute: 'profil_admin.dart'),
             ),
-        'admin_peminjaman.dart': (context) => RoleGuard(
-              access: PageAccess.adminOnly,
-              child: const AdminPeminjamanPage(),
+        'admin_peminjaman.dart': (context) => const RoleGuard(
+              access: PageAccess.staffOnly,
+              child: AdminPeminjamanPage(),
             ),
-        'admin_pengembalian.dart': (context) => RoleGuard(
-              access: PageAccess.adminOnly,
-              child: const AdminPengembalianPage(),
+        'admin_pengembalian.dart': (context) => const RoleGuard(
+              access: PageAccess.staffOnly,
+              child: AdminPengembalianPage(),
             ),
-        'aktivitas.dart': (context) => RoleGuard(
-              access: PageAccess.adminOnly,
-              child: const AktivitasPage(),
+        'aktivitas.dart': (context) => const RoleGuard(
+              access: PageAccess.staffOnly,
+              child: AktivitasPage(),
             ),
-        'laporan.dart': (context) => RoleGuard(
-              access: PageAccess.adminOnly,
-              child: const LaporanPage(),
+        'laporan.dart': (context) => const RoleGuard(
+              access: PageAccess.staffOnly,
+              child: LaporanPage(),
             ),
-        'riwayat.dart': (context) => RoleGuard(
-              access: PageAccess.userOnly,
-              child: const RiwayatPage(),
+        'riwayat.dart': (context) => const RoleGuard(
+              access: PageAccess.mahasiswaOnly,
+              child: RiwayatPage(),
             ),
-        'peminjaman.dart': (context) => RoleGuard(
-              access: PageAccess.userOnly,
-              child: const PeminjamanPage(),
+        'peminjaman.dart': (context) => const RoleGuard(
+              access: PageAccess.mahasiswaOnly,
+              child: PeminjamanPage(),
             ),
-        'pengembalian.dart': (context) => RoleGuard(
-              access: PageAccess.userOnly,
-              child: const PengembalianPage(),
+        'pengembalian.dart': (context) => const RoleGuard(
+              access: PageAccess.mahasiswaOnly,
+              child: PengembalianPage(),
             ),
-        'dashboard_user.dart': (context) => RoleGuard(
-              access: PageAccess.userOnly,
-              child: const DashboardUserPage(),
+        'dashboard_user.dart': (context) => const RoleGuard(
+              access: PageAccess.mahasiswaOnly,
+              child: DashboardUserPage(),
             ),
-        'profil_user.dart': (context) => RoleGuard(
-              access: PageAccess.userOnly,
-              child: const ProfilePage(currentRoute: 'profil_user.dart'),
+        'profil_user.dart': (context) => const RoleGuard(
+              access: PageAccess.mahasiswaOnly,
+              child: ProfilePage(currentRoute: 'profil_user.dart'),
             ),
       },
       onUnknownRoute: (settings) => MaterialPageRoute(

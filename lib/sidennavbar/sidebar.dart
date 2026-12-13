@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:inventaris_v_pbm/auth/auth_service.dart';
-
+import 'package:inventaris_v_pbm/models/user_account.dart';
 
 class MyDrawer extends StatelessWidget {
-
   final String currentroute;
 
   const MyDrawer({super.key, this.currentroute = 'main.dart'});
 
   @override
   Widget build(BuildContext context) {
-
     const backgroundColor = Color(0xFF1E293B);
     const activeColor = Color(0xFF3B82F6);
     const borderColor = Color(0xFF1E40AF);
@@ -18,7 +16,8 @@ class MyDrawer extends StatelessWidget {
 
     // Menu mengikuti role user yang sedang login.
     final user = AuthService.instance.currentUser;
-    final isAdmin = user?.role.isAdmin ?? false;
+    final isStaff = user?.role.isStaff ?? false;
+    final canManageUsers = user?.role.canManageUsers ?? false;
 
     return Drawer(
       backgroundColor: backgroundColor,
@@ -61,7 +60,9 @@ class MyDrawer extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        isAdmin ? 'Admin Panel' : 'Student Portal',
+                        isStaff
+                            ? (canManageUsers ? 'Admin Panel' : 'Laboran Panel')
+                            : 'Student Portal',
                         style: const TextStyle(
                           color: subtextColor,
                           fontSize: 12,
@@ -75,12 +76,12 @@ class MyDrawer extends StatelessWidget {
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-                children: isAdmin
-                    ? _adminNavItems(context, activeColor)
+                children: isStaff
+                    ? _staffNavItems(context, activeColor,
+                        includeUsers: canManageUsers)
                     : _userNavItems(context, activeColor),
               ),
             ),
-
             Container(
               padding: const EdgeInsets.all(16),
               decoration: const BoxDecoration(
@@ -141,7 +142,8 @@ class MyDrawer extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    leading: const Icon(Icons.logout, color: Colors.white, size: 20),
+                    leading:
+                        const Icon(Icons.logout, color: Colors.white, size: 20),
                     title: const Text(
                       'Logout',
                       style: TextStyle(
@@ -168,7 +170,11 @@ class MyDrawer extends StatelessWidget {
     );
   }
 
-  List<Widget> _adminNavItems(BuildContext context, Color activeColor) {
+  List<Widget> _staffNavItems(
+    BuildContext context,
+    Color activeColor, {
+    required bool includeUsers,
+  }) {
     return [
       _buildNavItem(
         context: context,
@@ -198,13 +204,14 @@ class MyDrawer extends StatelessWidget {
         route: 'lokasi.dart',
         activeColor: activeColor,
       ),
-      _buildNavItem(
-        context: context,
-        icon: Icons.people_outline,
-        label: 'Data User',
-        route: 'users.dart',
-        activeColor: activeColor,
-      ),
+      if (includeUsers)
+        _buildNavItem(
+          context: context,
+          icon: Icons.people_outline,
+          label: 'Data User',
+          route: 'users.dart',
+          activeColor: activeColor,
+        ),
       _buildNavItem(
         context: context,
         icon: Icons.assignment_turned_in_outlined,
@@ -322,11 +329,30 @@ class MyDrawer extends StatelessWidget {
         ),
         onTap: () {
           if (!isActive) {
-            Navigator.pop(context);
-            Navigator.of(context).pushNamed(route);
+            _pindahHalaman(context, route);
           }
         },
       ),
+    );
+  }
+
+  /// Dashboard menjadi akar tumpukan halaman, sehingga pindah tab tidak
+  /// menumpuk instance halaman lama.
+  void _pindahHalaman(BuildContext context, String route) {
+    final navigator = Navigator.of(context);
+    final home = homeRouteFor(
+      AuthService.instance.currentUser?.role ?? UserRole.mahasiswa,
+    );
+    navigator.pop();
+
+    if (route == home) {
+      navigator.popUntil((r) => r.isFirst);
+      return;
+    }
+
+    navigator.pushNamedAndRemoveUntil(
+      route,
+      (r) => r.settings.name == home || r.isFirst,
     );
   }
 }

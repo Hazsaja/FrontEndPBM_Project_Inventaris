@@ -1,9 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:inventaris_v_pbm/auth/auth_service.dart';
 import 'package:inventaris_v_pbm/auth/form_widgets.dart';
+import 'package:inventaris_v_pbm/models/user_account.dart';
 
 /// Hak akses sebuah halaman.
-enum PageAccess { adminOnly, userOnly }
+enum PageAccess {
+  /// Admin dan laboran (panel admin).
+  staffOnly,
+
+  /// Hanya Admin / Kepala Lab, dipakai untuk Data User.
+  adminOnly,
+
+  /// Hanya mahasiswa (portal peminjaman).
+  mahasiswaOnly,
+}
 
 /// Hanya menampilkan [child] jika user yang login sesuai [access].
 class RoleGuard extends StatelessWidget {
@@ -27,11 +37,11 @@ class RoleGuard extends StatelessWidget {
       );
     }
 
-    // TODO: Aslab saat ini mengikuti hak akses user (userOnly).
-    // Hak akses khusus Aslab belum diimplementasikan.
-    final allowed = access == PageAccess.adminOnly
-        ? user.role.isAdmin
-        : !user.role.isAdmin;
+    final allowed = switch (access) {
+      PageAccess.staffOnly => user.role.isStaff,
+      PageAccess.adminOnly => user.role.canManageUsers,
+      PageAccess.mahasiswaOnly => user.role == UserRole.mahasiswa,
+    };
     if (allowed) return child;
 
     return _AccessDenied(

@@ -4,7 +4,7 @@ import 'package:inventaris_v_pbm/models/user_account.dart';
 
 /// Halaman awal setelah login sesuai role akun.
 String homeRouteFor(UserRole role) {
-  return role.isAdmin ? 'main.dart' : 'dashboard_user.dart';
+  return role.isStaff ? 'main.dart' : 'dashboard_user.dart';
 }
 
 /// Mengelola sesi login (token disimpan di memori aplikasi).
