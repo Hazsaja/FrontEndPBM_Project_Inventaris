@@ -517,13 +517,21 @@ void validasiPeminjaman(BuildContext context, Peminjaman p) {
     hint: 'Catatan untuk peminjam...',
     labelTolak: 'Tolak',
     labelSetuju: 'Setujui',
-    onTolak: (c) {
-      repo.tolak(p.id, catatan: c);
-      tampilkanSnack(context, 'Permintaan ditolak');
+    onTolak: (c) async {
+      try {
+        await repo.tolak(p.id, catatan: c);
+        if (context.mounted) tampilkanSnack(context, 'Permintaan ditolak');
+      } on AppException catch (e) {
+        if (context.mounted) tampilkanSnack(context, e.message);
+      }
     },
-    onSetuju: (c) {
-      repo.setujui(p.id, catatan: c);
-      tampilkanSnack(context, 'Permintaan disetujui');
+    onSetuju: (c) async {
+      try {
+        await repo.setujui(p.id, catatan: c);
+        if (context.mounted) tampilkanSnack(context, 'Permintaan disetujui');
+      } on AppException catch (e) {
+        if (context.mounted) tampilkanSnack(context, e.message);
+      }
     },
   );
 }
@@ -539,13 +547,21 @@ void prosesPengembalian(BuildContext context, Peminjaman p) {
     hint: 'Kondisi barang saat dikembalikan...',
     labelTolak: 'Tolak',
     labelSetuju: 'Selesai',
-    onTolak: (c) {
-      repo.tolakPengembalian(p.id, catatan: c);
-      tampilkanSnack(context, 'Pengembalian ditolak');
+    onTolak: (c) async {
+      try {
+        await repo.tolakPengembalian(p.id, catatan: c);
+        if (context.mounted) tampilkanSnack(context, 'Pengembalian ditolak');
+      } on AppException catch (e) {
+        if (context.mounted) tampilkanSnack(context, e.message);
+      }
     },
-    onSetuju: (c) {
-      repo.selesaikanPengembalian(p.id, catatan: c);
-      tampilkanSnack(context, 'Pengembalian selesai');
+    onSetuju: (c) async {
+      try {
+        await repo.selesaikanPengembalian(p.id, catatan: c);
+        if (context.mounted) tampilkanSnack(context, 'Pengembalian selesai');
+      } on AppException catch (e) {
+        if (context.mounted) tampilkanSnack(context, e.message);
+      }
     },
   );
 }

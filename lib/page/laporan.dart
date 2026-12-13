@@ -64,6 +64,11 @@ class _LaporanPageState extends State<LaporanPage> {
   void initState() {
     super.initState();
     _muatKategori();
+    _muatPeminjaman();
+  }
+
+  Future<void> _muatPeminjaman() async {
+    await PeminjamanRepository.instance.fetchSemua();
   }
 
   Future<void> _muatKategori() async {
