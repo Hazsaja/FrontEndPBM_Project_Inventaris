@@ -16,6 +16,20 @@ class AktivitasPage extends StatefulWidget {
 class _AktivitasPageState extends State<AktivitasPage> {
   final PeminjamanRepository _repo = PeminjamanRepository.instance;
   int _tab = 0;
+  bool _memuat = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _muat();
+  }
+
+  Future<void> _muat() async {
+    setState(() => _memuat = true);
+    await _repo.fetchAktivitas();
+    if (!mounted) return;
+    setState(() => _memuat = false);
+  }
 
   bool _cocok(Aktivitas a) => switch (_tab) {
         0 => true,
@@ -46,7 +60,33 @@ class _AktivitasPageState extends State<AktivitasPage> {
                 onPilih: (i) => setState(() => _tab = i),
               ),
               const SizedBox(height: 14),
-              if (data.isEmpty)
+              if (_memuat && data.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_repo.errorAktivitas != null && _repo.aktivitas.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 32),
+                  child: Column(
+                    children: [
+                      const Icon(Icons.cloud_off_outlined,
+                          size: 40, color: kTextMuted),
+                      const SizedBox(height: 10),
+                      Text(
+                        _repo.errorAktivitas!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: kTextMuted),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: _muat,
+                        child: const Text('Coba lagi'),
+                      ),
+                    ],
+                  ),
+                )
+              else if (data.isEmpty)
                 const KosongState('Belum ada aktivitas.', icon: Icons.history)
               else
                 for (final a in data)

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../auth/auth_service.dart';
+import '../data/peminjaman_repository.dart';
 import '../sidennavbar/current_user_app_bar.dart';
 import 'barang.dart';
 
@@ -474,6 +475,8 @@ class _PinjamDialogState extends State<PinjamDialog> {
   final TextEditingController _tglKembali = TextEditingController();
   DateTime? _pinjam;
   DateTime? _kembali;
+  bool _mengirim = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -528,6 +531,33 @@ class _PinjamDialogState extends State<PinjamDialog> {
   String? _wajib(String? v) {
     if (v == null || v.trim().isEmpty) return 'Wajib diisi';
     return null;
+  }
+
+  Future<void> _ajukan() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (_pinjam == null || _kembali == null) return;
+
+    setState(() {
+      _mengirim = true;
+      _error = null;
+    });
+    try {
+      await PeminjamanRepository.instance.ajukan(
+        itemId: widget.barang.id,
+        jumlah: int.parse(_jumlah.text.trim()),
+        keperluan: _keperluan.text.trim(),
+        tglPinjam: _pinjam!,
+        batasKembali: _kembali!,
+      );
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } on AppException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _mengirim = false;
+        _error = e.message;
+      });
+    }
   }
 
   @override
@@ -609,6 +639,20 @@ class _PinjamDialogState extends State<PinjamDialog> {
                     },
                   ),
                 ),
+                if (_error != null)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEE2E2),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      _error!,
+                      style: const TextStyle(
+                          fontSize: 12.5, color: Color(0xFFB91C1C)),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -616,20 +660,25 @@ class _PinjamDialogState extends State<PinjamDialog> {
       ),
       actions: [
         OutlinedButton(
-          onPressed: () => Navigator.pop(context, false),
+          onPressed: _mengirim ? null : () => Navigator.pop(context, false),
           child: const Text('Batal'),
         ),
         ElevatedButton(
-          onPressed: () {
-            if (_formKey.currentState!.validate()) {
-              Navigator.pop(context, true);
-            }
-          },
+          onPressed: _mengirim ? null : _ajukan,
           style: ElevatedButton.styleFrom(
             backgroundColor: warnaUtama,
             foregroundColor: Colors.white,
           ),
-          child: const Text('Ajukan'),
+          child: _mengirim
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text('Ajukan'),
         ),
       ],
     );
