@@ -9,37 +9,38 @@ import 'package:inventaris_v_pbm/model/kategori_model.dart';
 import 'package:inventaris_v_pbm/page/barang.dart';
 
 void main() {
-  const configuredBaseUrl = String.fromEnvironment(
-    'CATEGORY_API_BASE_URL',
-    defaultValue:
-        'http://localhost/FrontEndPBM_Project_Inventaris/backend/category-api/public',
-  );
-  final expectedCategoriesUri = Uri.parse(
-    '${configuredBaseUrl.replaceFirst(RegExp(r"/+$"), "")}/api/categories',
-  );
+  const baseUrl = 'http://localhost:8000/api';
+  final expectedCategoriesUri = Uri.parse('$baseUrl/kategori.php');
+
+  KategoriApiService serviceWith(MockClient client) => KategoriApiService(
+        client: client,
+        baseUrl: baseUrl,
+        token: () => 'token-uji',
+      );
 
   group('KategoriApiService', () {
     test('memetakan daftar kategori dan ID dari JSON API', () async {
-      final service = KategoriApiService(
-        client: MockClient((request) async {
-          expect(request.method, 'GET');
-          expect(request.url, expectedCategoriesUri);
-          return http.Response(
-            jsonEncode({
-              'data': [
-                {
-                  'id': 27,
-                  'nama_kategori': 'Sensor',
-                  'deskripsi': 'Sensor laboratorium',
-                  'created_at': '2026-12-10 12:00:00',
-                },
-              ],
-            }),
-            200,
-            headers: {'content-type': 'application/json'},
-          );
-        }),
-      );
+      final service = serviceWith(MockClient((request) async {
+        expect(request.method, 'GET');
+        expect(request.url, expectedCategoriesUri);
+        expect(request.headers['Authorization'], 'Bearer token-uji');
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'message': 'OK',
+            'data': [
+              {
+                'id': 27,
+                'nama_kategori': 'Sensor',
+                'deskripsi': 'Sensor laboratorium',
+                'created_at': '2026-12-10 12:00:00',
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }));
 
       final categories = await service.getAll();
       expect(categories, hasLength(1));
@@ -48,30 +49,42 @@ void main() {
       expect(categories.single.deskripsi, 'Sensor laboratorium');
     });
 
-    test('mengubah error validasi API menjadi pesan yang dapat ditampilkan',
-        () async {
-      final service = KategoriApiService(
-        client: MockClient((request) async => http.Response(
-              jsonEncode({
-                'error': {
-                  'code': 'validation_error',
-                  'message': 'Validasi gagal.',
-                  'fields': {'nama_kategori': 'Nama kategori wajib diisi.'},
-                },
-              }),
-              422,
-              headers: {'content-type': 'application/json'},
-            )),
-      );
+    test('mengirim id sebagai query saat mengambil detail kategori', () async {
+      final service = serviceWith(MockClient((request) async {
+        expect(request.method, 'GET');
+        expect(request.url, Uri.parse('$baseUrl/kategori.php?id=7'));
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {'id': 7, 'nama_kategori': 'Jaringan', 'deskripsi': ''},
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }));
+
+      final category = await service.getById(7);
+      expect(category.id, 7);
+      expect(category.nama, 'Jaringan');
+    });
+
+    test('mengubah error API menjadi pesan yang dapat ditampilkan', () async {
+      final service = serviceWith(MockClient((request) async => http.Response(
+            jsonEncode({
+              'success': false,
+              'error': 'Kategori "Sensor" sudah terdaftar.',
+            }),
+            409,
+            headers: {'content-type': 'application/json'},
+          )));
 
       await expectLater(
-        service.create(nama: '', deskripsi: ''),
+        service.create(nama: 'Sensor', deskripsi: ''),
         throwsA(
-          isA<KategoriApiException>().having(
-            (error) => error.statusCode,
-            'statusCode',
-            422,
-          ),
+          isA<KategoriApiException>()
+              .having((error) => error.statusCode, 'statusCode', 409)
+              .having((error) => error.message, 'message',
+                  'Kategori "Sensor" sudah terdaftar.'),
         ),
       );
     });
@@ -89,22 +102,21 @@ void main() {
 
     testWidgets('form Data Barang menampilkan kategori dari API',
         (tester) async {
-      final service = KategoriApiService(
-        client: MockClient((request) async => http.Response(
-              jsonEncode({
-                'data': [
-                  {
-                    'id': 37,
-                    'nama_kategori': 'Kategori API Test',
-                    'deskripsi': 'Kategori test',
-                    'created_at': '2026-12-10 12:00:00',
-                  },
-                ],
-              }),
-              200,
-              headers: {'content-type': 'application/json'},
-            )),
-      );
+      final service = serviceWith(MockClient((request) async => http.Response(
+            jsonEncode({
+              'success': true,
+              'data': [
+                {
+                  'id': 37,
+                  'nama_kategori': 'Kategori API Test',
+                  'deskripsi': 'Kategori test',
+                  'created_at': '2026-12-10 12:00:00',
+                },
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          )));
 
       await tester.pumpWidget(
         MaterialApp(

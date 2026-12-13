@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../data/api_client.dart';
 import '../model/kategori_model.dart';
 
 class KategoriApiException implements Exception {
@@ -14,26 +15,36 @@ class KategoriApiException implements Exception {
   String toString() => message;
 }
 
-/// HTTP client for the PHP category API.
+/// HTTP client untuk endpoint kategori di `api/kategori.php`.
 ///
-/// Override with:
-/// --dart-define=CATEGORY_API_BASE_URL=http://10.0.2.2/FrontEndPBM_Project_Inventaris/backend/category-api/public
+/// Base URL dan token mengikuti [ApiClient] (`--dart-define=API_BASE_URL=...`),
+/// sehingga data kategori selalu berasal dari `simlab.db` yang sama dengan
+/// data barang. Parameter [client], [baseUrl], dan [token] hanya dipakai
+/// pengujian.
 class KategoriApiService {
-  KategoriApiService({http.Client? client}) : _client = client ?? http.Client();
+  KategoriApiService({
+    http.Client? client,
+    String? baseUrl,
+    String? Function()? token,
+  })  : _client = client ?? http.Client(),
+        _baseUrl = baseUrl,
+        _token = token;
 
   static final KategoriApiService instance = KategoriApiService();
-  static const String _configuredBaseUrl = String.fromEnvironment(
-    'CATEGORY_API_BASE_URL',
-    defaultValue:
-        'http://localhost/FrontEndPBM_Project_Inventaris/backend/category-api/public',
-  );
 
   final http.Client _client;
-  Uri get _categoriesUri => Uri.parse(
-      '${_configuredBaseUrl.replaceFirst(RegExp(r"/+$"), "")}/api/categories');
+  final String? _baseUrl;
+  final String? Function()? _token;
+
+  Uri _uri({int? id}) {
+    final root = (_baseUrl ?? ApiClient.instance.baseUrl)
+        .replaceFirst(RegExp(r'/+$'), '');
+    final uri = Uri.parse('$root/kategori.php');
+    return id == null ? uri : uri.replace(queryParameters: {'id': '$id'});
+  }
 
   Future<List<Kategori>> getAll() async {
-    final response = await _send(_categoriesUri);
+    final response = await _send(_uri());
     final data = _decodeData(response);
     if (data is! List) {
       throw const KategoriApiException(
@@ -46,8 +57,7 @@ class KategoriApiService {
   }
 
   Future<Kategori> getById(int id) async {
-    final response =
-        await _send(_categoriesUri.replace(path: '${_categoriesUri.path}/$id'));
+    final response = await _send(_uri(id: id));
     return _categoryFromData(_decodeData(response));
   }
 
@@ -56,7 +66,7 @@ class KategoriApiService {
     required String deskripsi,
   }) async {
     final response = await _send(
-      _categoriesUri,
+      _uri(),
       method: 'POST',
       body: {'nama_kategori': nama, 'deskripsi': deskripsi},
     );
@@ -69,7 +79,7 @@ class KategoriApiService {
     required String deskripsi,
   }) async {
     final response = await _send(
-      _categoriesUri.replace(path: '${_categoriesUri.path}/$id'),
+      _uri(id: id),
       method: 'PUT',
       body: {'nama_kategori': nama, 'deskripsi': deskripsi},
     );
@@ -77,10 +87,7 @@ class KategoriApiService {
   }
 
   Future<void> delete(int id) async {
-    final response = await _send(
-      _categoriesUri.replace(path: '${_categoriesUri.path}/$id'),
-      method: 'DELETE',
-    );
+    final response = await _send(_uri(id: id), method: 'DELETE');
     _decodeData(response);
   }
 
@@ -92,6 +99,10 @@ class KategoriApiService {
     try {
       final request = http.Request(method, uri)
         ..headers['Accept'] = 'application/json';
+      final activeToken = _token?.call() ?? ApiClient.instance.token;
+      if (activeToken != null && activeToken.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $activeToken';
+      }
       if (body != null) {
         request.headers['Content-Type'] = 'application/json; charset=utf-8';
         request.body = jsonEncode(body);
@@ -121,13 +132,17 @@ class KategoriApiService {
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final error = payload is Map ? payload['error'] : null;
-      final message = error is Map
-          ? (error['message'] as String? ?? 'Permintaan kategori gagal.')
-          : 'Permintaan kategori gagal (${response.statusCode}).';
-      final fields = error is Map ? error['fields'] : null;
-      final fieldMessage = fields is Map && fields.isNotEmpty
-          ? fields.values.first.toString()
-          : null;
+      var message = 'Permintaan kategori gagal (${response.statusCode}).';
+      String? fieldMessage;
+      if (error is Map) {
+        message = error['message'] as String? ?? message;
+        final fields = error['fields'];
+        if (fields is Map && fields.isNotEmpty) {
+          fieldMessage = fields.values.first.toString();
+        }
+      } else if (error is String && error.trim().isNotEmpty) {
+        message = error.trim();
+      }
       throw KategoriApiException(
         fieldMessage == null ? message : '$message $fieldMessage',
         statusCode: response.statusCode,

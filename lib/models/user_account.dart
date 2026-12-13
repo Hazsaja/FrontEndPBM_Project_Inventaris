@@ -14,7 +14,13 @@ enum UserRole {
   /// Nilai role di database/API.
   final String apiValue;
 
-  /// Hanya Admin / Kepala Lab yang boleh mengakses panel admin.
+  /// Admin dan laboran memakai panel admin yang sama.
+  bool get isStaff => this == UserRole.admin || this == UserRole.aslab;
+
+  /// Hanya Admin / Kepala Lab yang boleh mengelola data user.
+  bool get canManageUsers => this == UserRole.admin;
+
+  /// Hanya Admin / Kepala Lab.
   bool get isAdmin => this == UserRole.admin;
 
   /// Konversi nilai dari API (`laboran`) ke enum (`aslab`).

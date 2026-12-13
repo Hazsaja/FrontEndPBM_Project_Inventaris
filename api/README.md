@@ -161,6 +161,21 @@ Keduanya memerlukan token. Form Barang Flutter memakai endpoint ini agar
 `lokasi_id`/`lab_id` yang dikirim ke `barang.php` benar-benar sesuai dengan
 database pusat (ID di tabel `lokasi` SQLite lokal berbeda).
 
+### Master kategori
+
+| Method | URL | Fungsi |
+|---|---|---|
+| GET | `/api/kategori.php` | Daftar kategori dari tabel `categories` |
+| GET | `/api/kategori.php?id=1` | Detail kategori |
+| POST | `/api/kategori.php` | Tambah kategori (admin/laboran) |
+| PUT | `/api/kategori.php?id=1` | Ubah kategori (admin/laboran) |
+| DELETE | `/api/kategori.php?id=1` | Hapus kategori (admin/laboran) |
+
+Endpoint ini menggantikan category-api terpisah. Semua user login boleh
+membaca; hanya `admin`/`laboran` yang boleh mengubah. Body POST/PUT:
+`nama_kategori` (wajib, unik) dan `deskripsi` (opsional). Kategori yang masih
+dipakai barang tidak bisa dihapus (HTTP 409).
+
 Perhitungan ketersediaan memakai tabel `peminjaman`:
 
 - `dipesan`: status `pending`

@@ -189,7 +189,7 @@ class PeminjamanRepository extends ChangeNotifier {
 
   Future<void> refresh() async {
     final role = AuthService.instance.currentUser?.role;
-    if (role != null && role.isAdmin) {
+    if (role != null && role.isStaff) {
       await Future.wait([fetchSemua(), fetchAktivitas()]);
     } else {
       await fetchSemua();
