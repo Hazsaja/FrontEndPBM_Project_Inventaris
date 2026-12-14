@@ -12,7 +12,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 // Halaman lain mengimpor ItemBarang/dataBarang dari file ini.
-export 'package:inventaris_v_pbm/model/barang_model.dart' show ItemBarang, PilihanMaster;
+export 'package:inventaris_v_pbm/model/barang_model.dart'
+    show ItemBarang, PilihanMaster;
 
 const Color warnaUtama = Color(0xFF1E3A8A);
 const Color warnaTulisan = Color(0xFF0F172A);
@@ -621,16 +622,16 @@ class _FormBarangState extends State<FormBarang> {
   }
 
   Future<void> _pilihFile() async {
-    final hasil = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      withData: true,
-    );
-    if (hasil != null && hasil.files.single.bytes != null) {
-      setState(() {
-        _bytes = hasil.files.single.bytes;
-        _namaFile = hasil.files.single.name;
-      });
-    }
+    final file = await FilePicker.pickFile(type: FileType.image);
+    if (file == null) return;
+
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+
+    setState(() {
+      _bytes = bytes;
+      _namaFile = file.name;
+    });
   }
 
   Widget _field(String label, Widget isi) {
@@ -680,13 +681,15 @@ class _FormBarangState extends State<FormBarang> {
         .where((category) => category.id == _kategoriId)
         .firstOrNull;
     if (selectedCategory == null) {
-      setState(() => _errorSimpan = 'Pilih kategori yang tersedia dari server.');
+      setState(
+          () => _errorSimpan = 'Pilih kategori yang tersedia dari server.');
       return;
     }
     final String? lokasiLabel = _labelMaster(_lokasiOptions, _lokasiId);
     final String? labLabel = _labelMaster(_labOptions, _labId);
     if (lokasiLabel == null || labLabel == null) {
-      setState(() => _errorSimpan = 'Pilih lokasi dan laboratorium dari server.');
+      setState(
+          () => _errorSimpan = 'Pilih lokasi dan laboratorium dari server.');
       return;
     }
 
@@ -716,8 +719,7 @@ class _FormBarangState extends State<FormBarang> {
     });
 
     try {
-      final String? gambarData =
-          _bytes == null ? null : base64Encode(_bytes!);
+      final String? gambarData = _bytes == null ? null : base64Encode(_bytes!);
       final String? gambarNama = _bytes == null
           ? null
           : (_namaFile.isEmpty ? 'gambar.png' : _namaFile);
@@ -932,8 +934,7 @@ class _FormBarangState extends State<FormBarang> {
                                   ),
                                 )
                                 .toList(),
-                            onChanged: (id) =>
-                                setState(() => _lokasiId = id),
+                            onChanged: (id) => setState(() => _lokasiId = id),
                             validator: (v) =>
                                 v == null ? 'Pilih lokasi dari server' : null,
                           ),
@@ -1474,7 +1475,8 @@ class _BarangState extends State<Barang> {
               kategori: _kategori,
               lokasi: _lokasi,
               kondisi: _kondisi,
-              kategoriOptions: _kategoriOptions.map((category) => category.nama).toList(),
+              kategoriOptions:
+                  _kategoriOptions.map((category) => category.nama).toList(),
               onKategori: (v) => setState(() => _kategori = v),
               onLokasi: (v) => setState(() => _lokasi = v),
               onKondisi: (v) => setState(() => _kondisi = v),
